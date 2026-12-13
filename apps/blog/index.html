@@ -178,7 +178,9 @@
         width: 100%;
         margin: 0 auto;
         padding: var(--fd-space-3) var(--fd-space-3) 0;
-        transition: max-width 0.4s ease;
+        transition:
+          max-width 0.4s ease,
+          padding 0.4s ease;
       }
 
       .site-name {
@@ -206,6 +208,7 @@
         display: flex;
         align-items: center;
         gap: var(--fd-space-3);
+        transition: gap 0.4s ease;
       }
 
       nav a {
@@ -248,7 +251,6 @@
         width: 100%;
         margin: 0 auto;
         padding: var(--fd-space-6) var(--fd-space-3);
-        transition: max-width 0.4s ease;
       }
 
       body.wide-layout header,
@@ -268,6 +270,8 @@
       body.signature-transition header,
       body.signature-transition main,
       body.signature-transition footer,
+      body.signature-transition nav,
+      body.signature-transition nav a,
       body.signature-transition .site-name {
         transition: none;
       }
@@ -278,6 +282,10 @@
         --ui-tag-color: var(--fd-surface-primary);
       }
       @media (min-width: 1024px) {
+        /* Same as the font's normal line height at 32px, but fixed, so the header keeps its height while the signature grows or shrinks */
+        .site-name {
+          line-height: 41px;
+        }
         /* Font size, not transform: scale, so the signature clone lands on the same glyph metrics */
         body.wide-layout .site-name {
           font-size: 50px;
@@ -302,7 +310,6 @@
         border-top: 1px solid var(--fd-border-minimal, #e4e4e7);
         font-size: 12px;
         color: var(--fd-text-secondary, #52525b);
-        transition: max-width 0.4s ease;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -1136,7 +1143,9 @@
 
       nav a {
         position: relative;
-        transition: color 150ms ease;
+        transition:
+          color 150ms ease,
+          font-size 0.4s ease;
       }
 
       nav a::after {
@@ -1293,10 +1302,12 @@
 
       @media (prefers-reduced-motion: reduce) {
         header,
-        main,
-        footer,
+        nav,
         .site-name {
           transition: none;
+        }
+        nav a {
+          transition: color 150ms ease;
         }
         #content {
           animation: none;
