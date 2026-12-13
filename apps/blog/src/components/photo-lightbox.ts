@@ -1,8 +1,10 @@
 import type { Photo } from "./photo-types.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
+import { formatAperture, formatCamera, formatExifDate, formatShutter } from "../lib/exif-format.js";
 
 const PEEK_GAP = 24;
 const SLIDE_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+const SHEET_EDGE_ZONE = 48;
 
 const styles = new CSSStyleSheet();
 styles.replaceSync(/*css*/ `
@@ -29,12 +31,18 @@ styles.replaceSync(/*css*/ `
   }
 
   .container {
+    --panel-space: 0px;
+    --caption-space: 0px;
     position: relative;
     width: 100%;
     height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
+    padding-right: var(--panel-space);
+    padding-bottom: var(--caption-space);
+    transition: padding 0.25s ease;
     /* Swipes are handled in script; the info panel keeps its own scrolling. */
     touch-action: none;
     user-select: none;
@@ -45,9 +53,9 @@ styles.replaceSync(/*css*/ `
   /* Previous and next photos, parked one screen away and moved with the swipe. */
   .peek {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    width: min(96vw, calc(96vh * var(--ar, 1.5)));
+    top: calc(50% - var(--caption-space) / 2);
+    left: calc(50% - var(--panel-space) / 2);
+    width: min(calc(96vw - var(--panel-space)), calc((96vh - var(--caption-space)) * var(--ar, 1.5)));
     height: auto;
     aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
@@ -65,6 +73,10 @@ styles.replaceSync(/*css*/ `
     transform: translate(-50%, -50%) translateX(calc(100vw + 24px));
   }
 
+  .container.has-caption {
+    --caption-space: 40px;
+  }
+
   .image-wrapper {
     position: relative;
     display: grid;
@@ -79,7 +91,7 @@ styles.replaceSync(/*css*/ `
   /* Both layers fill the same box, sized from --ar (width / height). */
   .image-wrapper img {
     grid-area: 1 / 1;
-    width: min(96vw, calc(96vh * var(--ar, 1.5)));
+    width: min(calc(96vw - var(--panel-space)), calc((96vh - var(--caption-space)) * var(--ar, 1.5)));
     height: auto;
     aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
@@ -102,9 +114,34 @@ styles.replaceSync(/*css*/ `
     transition: opacity 0.2s ease;
   }
 
+  .caption {
+    position: absolute;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: calc(50% - var(--panel-space) / 2);
+    transform: translateX(-50%);
+    max-width: calc(90vw - var(--panel-space));
+    margin: 0;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 13px;
+    font-family: var(--fd-font-family, sans-serif);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .caption:empty {
+    display: none;
+  }
+
+  :host([dragging]) .caption {
+    opacity: 0;
+  }
+
   .status {
     position: absolute;
-    bottom: var(--fd-space-4, 16px);
+    bottom: calc(var(--caption-space) + var(--fd-space-4, 16px));
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -127,7 +164,7 @@ styles.replaceSync(/*css*/ `
 
   .spinner {
     position: absolute;
-    bottom: var(--fd-space-4, 16px);
+    bottom: calc(var(--caption-space) + var(--fd-space-4, 16px));
     left: 50%;
     width: 20px;
     height: 20px;
@@ -251,7 +288,7 @@ styles.replaceSync(/*css*/ `
   }
 
   .nav-next {
-    right: var(--fd-space-4, 16px);
+    right: calc(var(--panel-space) + var(--fd-space-4, 16px));
   }
 
   /* Mouse: arrows fade out when the mouse rests; clicking either half of the photo also moves. */
@@ -279,10 +316,10 @@ styles.replaceSync(/*css*/ `
     top: 0;
     right: 0;
     bottom: 0;
-    width: 300px;
-    background: rgba(0, 0, 0, 0.85);
+    width: 320px;
+    background: #111;
     color: #fff;
-    padding: var(--fd-space-6, 24px);
+    padding: 64px var(--fd-space-6, 24px) var(--fd-space-6, 24px);
     font-family: var(--fd-font-family, sans-serif);
     transform: translateX(100%);
     transition: transform 0.25s ease;
@@ -293,6 +330,48 @@ styles.replaceSync(/*css*/ `
 
   .exif-panel.open {
     transform: translateX(0);
+  }
+
+  /* Desktop: the photo moves aside instead of being covered. */
+  .container.exif-open {
+    --panel-space: 320px;
+  }
+
+  /* Phone: the panel is a sheet from the bottom. */
+  @media (max-width: 640px) {
+    .container.exif-open {
+      --panel-space: 0px;
+    }
+
+    .exif-panel {
+      top: auto;
+      left: 0;
+      width: auto;
+      max-height: 60vh;
+      padding: 28px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+      border-radius: 16px 16px 0 0;
+      transform: translateY(100%);
+    }
+
+    .exif-panel::before {
+      content: "";
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      width: 36px;
+      height: 4px;
+      margin-left: -18px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .exif-panel.open {
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .container, .exif-panel { transition: none; }
   }
 
   .exif-panel {
@@ -355,6 +434,7 @@ class PhotoLightbox extends HTMLElement {
   private _counter!: HTMLElement;
   private _exifPanel!: HTMLElement;
   private _container!: HTMLElement;
+  private _caption!: HTMLElement;
   private _wrapper!: HTMLElement;
   private _peekPrev!: HTMLImageElement;
   private _peekNext!: HTMLImageElement;
@@ -364,13 +444,14 @@ class PhotoLightbox extends HTMLElement {
     x: number;
     y: number;
     time: number;
-    axis: "" | "x" | "y";
+    axis: "" | "x" | "y" | "up";
     onImage: boolean;
     mouse: boolean;
   } | null = null;
   private _slideTimer = 0;
   private _idleTimer = 0;
   private _closeTimer = 0;
+  private _sheetDrag: { y: number; time: number; onHandle: boolean; active: boolean } | null = null;
   private _queuedDir = 0;
   private _sliding = false;
   private _prevHtmlOverflow = "";
@@ -405,6 +486,7 @@ class PhotoLightbox extends HTMLElement {
           <img class="preview" alt="" aria-hidden="true" draggable="false" />
           <img class="full" alt="" draggable="false" />
         </div>
+        <p class="caption" aria-hidden="true"></p>
         <div class="spinner" aria-hidden="true"></div>
         <p class="status" role="status"></p>
         <button class="nav-btn nav-next" aria-label="Next photo"><svg viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg></button>
@@ -418,6 +500,7 @@ class PhotoLightbox extends HTMLElement {
     this._counter = shadow.querySelector(".counter")!;
     this._exifPanel = shadow.querySelector(".exif-panel")!;
     this._container = shadow.querySelector(".container")!;
+    this._caption = shadow.querySelector(".caption")!;
     this._wrapper = shadow.querySelector(".image-wrapper")!;
     this._peekPrev = shadow.querySelector(".peek-prev")!;
     this._peekNext = shadow.querySelector(".peek-next")!;
@@ -432,6 +515,27 @@ class PhotoLightbox extends HTMLElement {
     this._container.addEventListener("pointerup", this._boundPointerUp);
     this._container.addEventListener("pointercancel", this._boundPointerCancel);
     this._container.addEventListener("pointermove", (e) => e.pointerType === "mouse" && this._wake());
+
+    // Phone sheet: drag down to close. Touch events, so a pull at the top can stop the scroll.
+    const panel = this._exifPanel;
+    panel.addEventListener("touchstart", (e) => e.touches.length === 1 && this._sheetStart(e.touches[0].clientY), {
+      passive: true,
+    });
+    panel.addEventListener("touchmove", (e) => this._sheetMove(e.touches[0].clientY) && e.preventDefault(), {
+      passive: false,
+    });
+    panel.addEventListener("touchend", (e) => this._sheetEnd(e.changedTouches[0].clientY));
+    panel.addEventListener("touchcancel", () => this._sheetEnd(null));
+    panel.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0 || !this._sheetStart(e.clientY)) return;
+      if (!this._sheetDrag?.onHandle) {
+        this._sheetDrag = null;
+        return;
+      }
+      panel.setPointerCapture(e.pointerId);
+    });
+    panel.addEventListener("pointermove", (e) => e.pointerType === "mouse" && this._sheetMove(e.clientY));
+    panel.addEventListener("pointerup", (e) => e.pointerType === "mouse" && this._sheetEnd(e.clientY));
   }
 
   connectedCallback(): void {
@@ -461,6 +565,11 @@ class PhotoLightbox extends HTMLElement {
     this._index = index;
     this._exifOpen = false;
     this._exifPanel.classList.remove("open");
+    this._sheetDrag = null;
+    this._exifPanel.style.transition = "";
+    this._exifPanel.style.transform = "";
+    this._container.classList.remove("exif-open");
+    this.shadowRoot!.querySelector(".info-btn")?.classList.remove("active");
     this.removeAttribute("controls-hidden");
     window.clearTimeout(this._closeTimer);
     this._wake();
@@ -720,14 +829,17 @@ class PhotoLightbox extends HTMLElement {
       ["Tags", photo.tags?.length ? photo.tags.join(", ") : null],
     ];
     const exifRows: [string, unknown][] = [
-      ["Camera", exif.Make && exif.Model ? `${exif.Make} ${exif.Model}` : exif.Make || exif.Model],
+      ["Camera", formatCamera(exif.Make, exif.Model)],
       ["Lens", exif.LensModel],
       ["Focal Length", exif.FocalLength],
-      ["Aperture", exif.FNumber != null ? `ƒ/${String(exif.FNumber).replace(/^f\//, "")}` : null],
-      ["Shutter Speed", exif.ExposureTime],
+      ["Aperture", formatAperture(exif.FNumber)],
+      ["Shutter Speed", formatShutter(exif.ExposureTime)],
       ["ISO", exif.ISO],
-      ["Date", exif.DateTimeOriginal],
+      ["Date", formatExifDate(exif.DateTimeOriginal)],
     ];
+
+    this._caption.textContent = photo.title || "";
+    this._container.classList.toggle("has-caption", Boolean(photo.title));
 
     const filteredInfo = infoRows.filter(([, v]) => v != null && v !== "");
     const filteredExif = exifRows.filter(([, v]) => v != null && v !== "");
@@ -750,7 +862,8 @@ class PhotoLightbox extends HTMLElement {
   private _onKeyDown(e: KeyboardEvent): void {
     switch (e.key) {
       case "Escape":
-        this.close();
+        if (this._exifOpen) this._toggleExif();
+        else this.close();
         break;
       case "ArrowLeft":
         this._go(-1);
@@ -787,7 +900,54 @@ class PhotoLightbox extends HTMLElement {
   private _toggleExif(): void {
     this._exifOpen = !this._exifOpen;
     this._exifPanel.classList.toggle("open", this._exifOpen);
+    this._container.classList.toggle("exif-open", this._exifOpen);
     this.shadowRoot!.querySelector(".info-btn")?.classList.toggle("active", this._exifOpen);
+  }
+
+  private _isSheet(): boolean {
+    return window.matchMedia("(max-width: 640px)").matches;
+  }
+
+  private _sheetStart(y: number): boolean {
+    this._sheetDrag = null;
+    if (!this._exifOpen || !this._isSheet()) return false;
+    const onHandle = y - this._exifPanel.getBoundingClientRect().top < 32;
+    if (!onHandle && this._exifPanel.scrollTop > 0) return false;
+    this._sheetDrag = { y, time: performance.now(), onHandle, active: false };
+    return true;
+  }
+
+  /** Returns true while the sheet follows the finger (the caller then blocks scrolling). */
+  private _sheetMove(y: number): boolean {
+    const drag = this._sheetDrag;
+    if (!drag) return false;
+    const dy = y - drag.y;
+    if (!drag.active) {
+      if (dy < -6 && !drag.onHandle) this._sheetDrag = null;
+      if (dy <= 6) return drag.onHandle || dy > 0;
+      drag.active = true;
+      this._exifPanel.style.transition = "none";
+    }
+    this._exifPanel.style.transform = `translateY(${Math.max(dy, 0)}px)`;
+    return true;
+  }
+
+  private _sheetEnd(y: number | null): void {
+    const drag = this._sheetDrag;
+    this._sheetDrag = null;
+    if (!drag?.active) return;
+    const panel = this._exifPanel;
+    const dy = y == null ? 0 : y - drag.y;
+    const dt = Math.max(performance.now() - drag.time, 1);
+    const dismiss = dy > 80 || dy / dt > 0.5;
+    let ms = dismiss ? Math.round(Math.min(250, Math.max(120, (panel.offsetHeight - dy) / Math.max(dy / dt, 1)))) : 200;
+    if (this._reducedMotion()) ms = 0;
+    panel.style.transition = ms ? `transform ${ms}ms ${SLIDE_EASE}` : "none";
+    panel.style.transform = "";
+    if (dismiss) this._toggleExif();
+    window.setTimeout(() => {
+      if (!this._sheetDrag) panel.style.transition = "";
+    }, ms);
   }
 
   private _onPointerDown(e: PointerEvent): void {
@@ -820,11 +980,18 @@ class PhotoLightbox extends HTMLElement {
     if (!drag.axis) {
       if (Math.hypot(dx, dy) < 10) return;
       drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (drag.axis === "y" && this._canSwipeUpSheet(drag, dx, dy)) {
+        drag.axis = "up";
+        this._exifPanel.style.transition = "none";
+      }
       this._wrapper.style.transition = "none";
       this.setAttribute("dragging", "");
     }
     if (drag.axis === "x") {
       this._moveTrack(dx);
+    } else if (drag.axis === "up") {
+      // The sheet comes up with the finger from its closed position.
+      this._exifPanel.style.transform = `translateY(${Math.max(this._exifPanel.offsetHeight + dy, 0)}px)`;
     } else {
       // Down follows the finger; up only gives a little.
       const y = dy > 0 ? dy : dy / 4;
@@ -849,6 +1016,8 @@ class PhotoLightbox extends HTMLElement {
     }
     if (drag.axis === "x" && (Math.abs(dx) > window.innerWidth * 0.2 || Math.abs(dx) / dt > 0.4)) {
       this._slide(dx < 0 ? 1 : -1, dx, dt);
+    } else if (drag.axis === "up") {
+      this._settleSwipeUp(-dy, dt);
     } else if (drag.axis === "y" && (dy > 120 || dy / dt > 0.5)) {
       this._dismissDown(dy, dt);
     } else {
@@ -858,9 +1027,38 @@ class PhotoLightbox extends HTMLElement {
 
   private _onPointerCancel(e: PointerEvent): void {
     if (!this._drag || e.pointerId !== this._drag.id) return;
+    const up = this._drag.axis === "up";
     this._drag = null;
     this.removeAttribute("dragging");
-    this._snapBack();
+    if (up) this._settleSwipeUp(0, 1);
+    else this._snapBack();
+  }
+
+  /** A clearly upward touch swipe on a phone, not started at the bottom edge where the system gesture lives. */
+  private _canSwipeUpSheet(drag: { y: number; mouse: boolean }, dx: number, dy: number): boolean {
+    return (
+      dy < 0 &&
+      Math.abs(dy) > Math.abs(dx) * 1.5 &&
+      !drag.mouse &&
+      !this._exifOpen &&
+      this._isSheet() &&
+      drag.y < window.innerHeight - SHEET_EDGE_ZONE
+    );
+  }
+
+  private _settleSwipeUp(dist: number, dt: number): void {
+    const panel = this._exifPanel;
+    const open = dist > 80 || dist / dt > 0.5;
+    let ms = open
+      ? Math.round(Math.min(250, Math.max(120, (panel.offsetHeight - dist) / Math.max(dist / dt, 1))))
+      : 200;
+    if (this._reducedMotion()) ms = 0;
+    panel.style.transition = ms ? `transform ${ms}ms ${SLIDE_EASE}` : "none";
+    panel.style.transform = "";
+    if (open) this._toggleExif();
+    window.setTimeout(() => {
+      if (this._drag?.axis !== "up") panel.style.transition = "";
+    }, ms);
   }
 
   /** mouseX is set for a mouse click: there each half of the photo goes back or forward. */
