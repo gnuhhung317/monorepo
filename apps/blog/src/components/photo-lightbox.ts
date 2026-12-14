@@ -43,6 +43,8 @@ styles.replaceSync(/*css*/ `
     justify-content: center;
     box-sizing: border-box;
     padding-right: var(--panel-space);
+    /* Same space above as the title band below, so the photo sits in the middle. */
+    padding-top: var(--caption-space);
     padding-bottom: var(--caption-space);
     transition: padding 0.25s ease;
     /* Swipes are handled in script; the info panel keeps its own scrolling. */
@@ -55,11 +57,11 @@ styles.replaceSync(/*css*/ `
   /* Previous and next photos, parked one screen away and moved with the swipe. */
   .peek {
     position: absolute;
-    top: calc(50% - var(--caption-space) / 2);
+    top: 50%;
     left: calc(50% - var(--panel-space) / 2);
     width: min(
-      calc(var(--screen-w, 100vw) * 0.96 - var(--panel-space)),
-      calc((var(--screen-h, 100vh) * 0.96 - var(--caption-space)) * var(--ar, 1.5))
+      calc(var(--screen-w, 100vw) - var(--panel-space)),
+      calc((var(--screen-h, 100vh) - 2 * var(--caption-space)) * var(--ar, 1.5))
     );
     height: auto;
     aspect-ratio: var(--ar, 1.5);
@@ -78,8 +80,9 @@ styles.replaceSync(/*css*/ `
     transform: translate(-50%, -50%) translateX(calc(100vw + 24px));
   }
 
+  /* Same bottom inset as .caption, so the photo stops above the title. */
   .container.has-caption {
-    --caption-space: 40px;
+    --caption-space: calc(48px + env(safe-area-inset-bottom, 0px));
   }
 
   .image-wrapper {
@@ -97,8 +100,8 @@ styles.replaceSync(/*css*/ `
   .image-wrapper img {
     grid-area: 1 / 1;
     width: min(
-      calc(var(--screen-w, 100vw) * 0.96 - var(--panel-space)),
-      calc((var(--screen-h, 100vh) * 0.96 - var(--caption-space)) * var(--ar, 1.5))
+      calc(var(--screen-w, 100vw) - var(--panel-space)),
+      calc((var(--screen-h, 100vh) - 2 * var(--caption-space)) * var(--ar, 1.5))
     );
     height: auto;
     aspect-ratio: var(--ar, 1.5);
