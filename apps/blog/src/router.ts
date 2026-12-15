@@ -1,7 +1,23 @@
-import { SITE_URL, SITE_TITLE } from "./config.js";
+import { SITE_URL, SITE_TITLE, GA_MEASUREMENT_ID } from "./config.js";
 import { animateSignature, captureSignature } from "./signature-animation.js";
+import { renderNotFound, NOT_FOUND_TITLE } from "./pages/not-found.js";
+import type { PageImage } from "./lib/page-meta.js";
 /** Minimal History API router for the blog app. */
 
+declare global {
+  interface Window {
+    gtag?: (command: "event", eventName: "page_view", params: Record<string, string>) => void;
+  }
+}
+
+export interface PreloadImage {
+  href: string;
+  /** Must equal the <img>'s srcset and sizes, or the browser may download two files. */
+  srcset?: string;
+  sizes?: string;
+  /** Media query for the preload, e.g. only on screens where the image is above the fold. */
+  media?: string;
+}
 export interface Route {
   id: string;
   render?: () => string;
@@ -9,8 +25,17 @@ export interface Route {
   meta?: {
     title?: string;
     description?: string;
+    /** Link-preview picture; only the prerendered HTML carries it. */
+    image?: PageImage;
   };
   showProgress?: boolean;
+  /**
+   * Above-the-fold images (usually the LCP image). The prerender step emits
+   * `<link rel="preload" as="image" fetchpriority="high">` for each, because images
+   * inside a ui-image shadow root are invisible to the browser's preload scanner.
+   * Pass the <img>'s `srcset`/`sizes` too, so the preload picks the same file.
+   */
+  preloadImages?: () => Array<string | PreloadImage>;
   /** Lazy loader — returns the full route with render/setup. Called once, then cached. */
   load?: () => Promise<Route>;
 }
@@ -89,6 +114,18 @@ async function resolveRoute(routeId: string): Promise<Route | undefined> {
   return undefined;
 }
 
+/** The page a route shows: /photography/<id> is /photography with that photo open. */
+function pageOf(routeId: string): string {
+  return routeId.startsWith("photography/") ? "photography" : routeId;
+}
+
+/** The menu item that stands for a route: a post belongs to Blog, a project to Portfolio. */
+function navRouteFor(routeId: string): string {
+  if (routeId.startsWith("post/")) return "blog";
+  if (routeId.startsWith("project/")) return "portfolio";
+  return pageOf(routeId);
+}
+
 export async function renderRoute(): Promise<void> {
   const version = ++renderVersion;
   cancelSignature?.();
@@ -105,8 +142,12 @@ export async function renderRoute(): Promise<void> {
       window.location.reload();
       return;
     }
-    content.innerHTML = `<p class="body-01 text-secondary">Page not found.</p>`;
+    // The prerendered markup is gone, so the next route must render instead of hydrating.
+    content.removeAttribute("data-prerendered");
+    content.dataset.hydrated = "true";
+    content.innerHTML = renderNotFound();
     updateMeta(routeId, undefined);
+    document.title = `${NOT_FOUND_TITLE} — ${SITE_TITLE}`;
     previousRoute = routeId;
     return;
   }
@@ -142,14 +183,23 @@ export async function renderRoute(): Promise<void> {
     content.classList.remove("page-exit");
     window.scrollTo(0, 0);
 
+    const wasWide = document.body.classList.contains("wide-layout");
+    const isWide = pageOf(routeId) === "photography";
     document.body.classList.toggle("signature-transition", source !== null);
-    document.body.classList.toggle("wide-layout", routeId === "photography");
+    document.body.classList.toggle("wide-layout", isWide);
     content.offsetHeight;
     updateMeta(routeId, route);
 
     const target = isLeavingHome ? siteName : content.querySelector<HTMLElement>(".hero-accent");
     if (source && target) {
       cancelSignature = animateSignature(source, target);
+    }
+    if (source && wasWide !== isWide) {
+      // The signature has measured where it lands; put the old header back so it animates to the new width.
+      document.body.classList.toggle("wide-layout", wasWide);
+      content.offsetHeight;
+      document.body.classList.remove("signature-transition");
+      document.body.classList.toggle("wide-layout", isWide);
     }
     document.body.classList.remove("signature-transition");
     content.style.animation = "none";
@@ -190,22 +240,11 @@ function updateMeta(routeId: string, route: Route | undefined): void {
   // Update active nav link with directional underline
   const navLinks = Array.from(document.querySelectorAll("nav a[data-route]")) as HTMLAnchorElement[];
   const oldIndex = navLinks.findIndex((a) => a.classList.contains("active"));
-  let newIndex = -1;
-  navLinks.forEach((el, i) => {
-    const isActive =
-      el.dataset.route === routeId ||
-      (routeId === "home" && !el.dataset.route) ||
-      (routeId.startsWith("post/") && el.dataset.route === "blog");
-    routeId.startsWith("photography/") && el.dataset.route === "photography";
-    if (isActive) newIndex = i;
-  });
+  const activeRoute = navRouteFor(routeId);
+  const newIndex = navLinks.findIndex((a) => a.dataset.route === activeRoute);
   const dir = oldIndex >= 0 && newIndex >= 0 && oldIndex !== newIndex ? (newIndex > oldIndex ? "right" : "left") : null;
   navLinks.forEach((el, i) => {
-    const isActive =
-      el.dataset.route === routeId ||
-      (routeId === "home" && !el.dataset.route) ||
-      (routeId.startsWith("post/") && el.dataset.route === "blog");
-    routeId.startsWith("photography/") && el.dataset.route === "photography";
+    const isActive = i === newIndex;
     if (dir) {
       // Outgoing: shrink toward the new item. Incoming: grow from the old item.
       el.dataset.navDir = i === oldIndex ? dir : i === newIndex ? (dir === "right" ? "left" : "right") : "";
@@ -225,6 +264,8 @@ export function initRouter(): void {
 
   // Handle browser back/forward
   window.addEventListener("popstate", () => {
+    // Same page, only the photo in the lightbox changed: the page handles it.
+    if (pageOf(getCurrentRoute()) === pageOf(previousRoute)) return;
     renderRoute();
   });
 

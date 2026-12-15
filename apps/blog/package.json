@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@hono/zod-validator": "^0.7.6",
+    "@jsquash/webp": "^1.5.0",
     "@libsql/client": "^0.17.2",
     "@maneki/foundation": "*",
     "@maneki/grid-layout": "*",
@@ -33,6 +34,7 @@
     "geist": "^1.7.0",
     "markdown-it": "^14.1.1",
     "markdown-it-anchor": "^9.2.0",
+    "sharp": "^0.35.4",
     "shiki": "^3.23.0",
     "tsx": "^4.21.0",
     "typescript": "^5.4.0",

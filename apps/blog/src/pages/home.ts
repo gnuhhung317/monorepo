@@ -3,7 +3,9 @@ import { pinnedProjects } from "virtual:projects";
 import { featuredPhotos } from "virtual:photos";
 import { getPage } from "virtual:pages";
 import { SITE_TITLE } from "../config.js";
+import { projectCardMedia } from "../lib/project-card.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
+import { thumbSrcset, POLAROID_THUMB_SIZES } from "../lib/thumb-variants.js";
 import type { Route } from "../router.js";
 
 /** Fallback when no published "home" page exists; edit the tagline at /admin/pages (slug: home). */
@@ -18,6 +20,12 @@ function formatDate(dateStr: string): string {
   });
 }
 
+/** srcset/sizes for a polaroid; empty when the thumbnail has no 400px sibling. */
+function polaroidSrcset(p: (typeof featuredPhotos)[number]): string {
+  const srcset = p.thumbnailUrl ? thumbSrcset(p.thumbnailUrl, p.width) : "";
+  return srcset ? `srcset="${srcset}" sizes="${POLAROID_THUMB_SIZES}"` : "";
+}
+
 export const homeRoute: Route = {
   id: "home",
   meta: {
@@ -30,7 +38,6 @@ export const homeRoute: Route = {
       <div class="body-01 text-secondary mt-2">${getPage("home")?.content || DEFAULT_TAGLINE}</div>
       <div class="row gap-2 mt-3">
         <a href="/portfolio" class="inline-link body-02 arrow-link"><span class="link-text">View my portfolio</span> <span class="arrow-right">→</span></a>
-        <a href="/resume" class="inline-link body-02 arrow-link"><span class="link-text">Read my resume</span> <span class="arrow-right">→</span></a>
       </div>
     </section>
 
@@ -83,7 +90,8 @@ export const homeRoute: Route = {
               const dy = [8, -14, 10, -8, 12][i] || 0;
               return `
             <div class="polaroid" data-photo-index="${i}" style="--rot:${angles[i]}deg;--ox:${dx}px;--oy:${dy}px;--fan-x:${fanX}px;">
-              <ui-image src="${p.thumbnailUrl || p.url}" alt="${p.title || ""}"
+              <ui-image ${polaroidSrcset(p)}
+                   src="${p.thumbnailUrl || p.url}" alt="${p.title || ""}"
                    style="aspect-ratio:${p.width}/${p.height};width:100%;display:block;"
                    width="${p.width}" height="${p.height}"
                    ${
@@ -111,7 +119,7 @@ export const homeRoute: Route = {
     <section class="reveal">
       <div class="row items-center" style="justify-content:space-between;">
         <h2 class="heading-05">Featured projects</h2>
-        <a href="/portfolio" class="body-02 text-link arrow-link" style="text-decoration:none;">View my projects <span class="arrow-right">→</span></a>
+        <a href="/portfolio" class="body-02 text-link arrow-link" style="text-decoration:none;">View my portfolio <span class="arrow-right">→</span></a>
       </div>
       <div class="project-grid mt-3 reveal-stagger">
         ${pinnedProjects
@@ -119,16 +127,14 @@ export const homeRoute: Route = {
             (project) => `
           <div class="reveal">
             <ui-card class="featured-project-card" size="m" bordered>
-              <div class="project-card-media project-card-media--featured${project.image ? "" : " is-empty"}" slot="image">
-                ${project.image ? `<ui-image src="${project.image}" alt="${project.title}" style="width:100%;height:100%;--ui-image-fit:cover;"></ui-image>` : ""}
-              </div>
+              ${projectCardMedia(project, true)}
               <div class="stack gap-1" style="padding:20px;">
                 <a href="/project/${project.slug}" class="project-card-title heading-05">${project.title}</a>
                 <p class="featured-project-description body-02 text-secondary">${project.description}</p>
                 <div class="tags">
                   ${project.tech.map((t) => `<ui-badge size="s" emphasis="subtle">${t}</ui-badge>`).join("")}
                 </div>
-                <div class="row gap-2 mt-1">
+                <div class="project-card-links row gap-2 mt-1">
                   ${project.url ? `<ui-link size="s" href="${project.url}" external>Live</ui-link>` : ""}
                   ${project.repo ? `<ui-link size="s" href="${project.repo}" external>Source</ui-link>` : ""}
                 </div>
@@ -141,6 +147,14 @@ export const homeRoute: Route = {
       </div>
     </section>
   `,
+  // The stack order is shuffled on load, so any of the polaroids can end up on top
+  // as the LCP element. Preload all of them, not only the first few.
+  preloadImages: () =>
+    featuredPhotos.slice(0, 5).map((p) => {
+      const href = p.thumbnailUrl || p.url;
+      const srcset = p.thumbnailUrl ? thumbSrcset(p.thumbnailUrl, p.width) : "";
+      return srcset ? { href, srcset, sizes: POLAROID_THUMB_SIZES } : href;
+    }),
   setup: () => {
     const stack = document.getElementById("polaroid-stack");
     if (!stack) return;

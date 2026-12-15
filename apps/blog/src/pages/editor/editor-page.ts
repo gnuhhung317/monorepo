@@ -19,7 +19,7 @@ import {
 } from "./api.js";
 import { renderPreview, triggerPreview, getMd, wrapCodeBlocks } from "./preview.js";
 import { wrapSelection, insertAtCursor } from "./toolbar.js";
-import { uploadFile } from "./upload.js";
+import { uploadFile, optimizeImage } from "./upload.js";
 import "./gallery.js";
 import "./review-panel.js";
 import "./brainstorm-panel.js";
@@ -33,6 +33,7 @@ import "./delete-modal.js";
 import { setSidebarRoot } from "./sidebar.js";
 import "./tabbar.js";
 import { EditorStoreController } from "./editor-store.js";
+import { fitTextareaToContent } from "../../lib/textarea-fit.js";
 
 import "@maneki/ui-components/components/ui-toolbar.js";
 import "@maneki/ui-components/components/ui-toolbar-separator.js";
@@ -297,6 +298,36 @@ export class EditorPage extends LitElement {
     }
     .admin-split ui-scrollbar {
       flex: 1;
+    }
+    /* Touch screens: one page scroll instead of nested scroll panes */
+    @media (pointer: coarse) {
+      .admin-layout,
+      .admin-main,
+      .admin-editor {
+        height: auto;
+        overflow: visible;
+      }
+      .admin-layout {
+        min-height: 100dvh;
+      }
+      #admin-sidebar {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        align-self: flex-start;
+      }
+      .admin-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: var(--fd-surface-secondary, #fff);
+      }
+      .admin-split {
+        flex: none;
+      }
+      .admin-split #admin-content {
+        min-height: 50dvh;
+      }
     }
     .admin-preview-overlay {
       position: fixed;
@@ -1117,6 +1148,7 @@ export class EditorPage extends LitElement {
     // Plugins
     setupContextMenu(textarea);
     setupUndoStack(textarea);
+    fitTextareaToContent(textarea);
 
     // Scroll sync between textarea and preview
     const textareaWrap = this._textareaWrapRef.value;
@@ -1857,7 +1889,7 @@ export class EditorPage extends LitElement {
     input.onchange = async () => {
       if (!input.files?.length) return;
       const formData = new FormData();
-      formData.append("file", input.files[0]);
+      formData.append("file", await optimizeImage(input.files[0]));
       try {
         const res = await fetch("/api/images", { method: "POST", body: formData });
         if (!res.ok) return;

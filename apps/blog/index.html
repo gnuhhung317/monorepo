@@ -46,9 +46,18 @@
     <!-- Prevent dark mode flash: apply theme before any rendering -->
     <script>
       (function () {
-        var t = localStorage.getItem("blog-theme");
-        if (t === "dark") document.documentElement.setAttribute("data-theme", "heroui-dark");
-        else document.documentElement.setAttribute("data-theme", "heroui");
+        var root = document.documentElement;
+        var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+        // No saved choice means the site follows the system theme, live.
+        function applyTheme() {
+          var t = localStorage.getItem("blog-theme");
+          var dark = t ? t === "dark" : systemDark.matches;
+          root.setAttribute("data-theme", dark ? "heroui-dark" : "heroui");
+        }
+        applyTheme();
+        systemDark.addEventListener("change", function () {
+          if (!localStorage.getItem("blog-theme")) applyTheme();
+        });
         if (localStorage.getItem("blog-muted") === "true") document.documentElement.setAttribute("data-muted", "");
         var p = location.pathname;
         if (p === "/" || p === "") document.documentElement.dataset.page = "home";
@@ -173,7 +182,9 @@
         width: 100%;
         margin: 0 auto;
         padding: var(--fd-space-3) var(--fd-space-3) 0;
-        transition: max-width 0.4s ease;
+        transition:
+          max-width 0.4s ease,
+          padding 0.4s ease;
       }
 
       .site-name {
@@ -202,6 +213,20 @@
         display: flex;
         align-items: center;
         gap: var(--fd-space-3);
+        transition: gap 0.4s ease;
+      }
+
+      /* Room for the button each toggle renders, so the nav keeps its size before JS runs */
+      mute-toggle,
+      theme-toggle {
+        display: inline-block;
+        min-height: 26px;
+      }
+      mute-toggle {
+        min-width: 33px;
+      }
+      theme-toggle {
+        min-width: 41px;
       }
 
       nav a {
@@ -219,19 +244,21 @@
         color: var(--fd-text-primary, #27272a);
         font-weight: 500;
       }
-      #theme-toggle {
-        background: none;
-        border: none;
-        cursor: pointer;
-        font-size: 16px;
-        padding: 4px;
-        color: var(--fd-text-secondary, #52525b);
-        line-height: 1;
-        width: 28px;
-        height: 28px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+      /* Invisible hit area so the small header links and buttons are easier to tap */
+      nav a::before,
+      nav ui-button::before {
+        content: "";
+        position: absolute;
+        inset: -10px -6px;
+      }
+      nav ui-button {
+        position: relative;
+        z-index: 0;
+      }
+      /* Behind the inner button, so the button itself still takes its own clicks and hover */
+      nav ui-button::before {
+        inset: -10px -2px;
+        z-index: -1;
       }
 
       /* ─── Content ─── */
@@ -242,7 +269,6 @@
         width: 100%;
         margin: 0 auto;
         padding: var(--fd-space-6) var(--fd-space-3);
-        transition: max-width 0.4s ease;
       }
 
       body.wide-layout header,
@@ -262,6 +288,8 @@
       body.signature-transition header,
       body.signature-transition main,
       body.signature-transition footer,
+      body.signature-transition nav,
+      body.signature-transition nav a,
       body.signature-transition .site-name {
         transition: none;
       }
@@ -272,6 +300,10 @@
         --ui-tag-color: var(--fd-surface-primary);
       }
       @media (min-width: 1024px) {
+        /* Same as the font's normal line height at 32px, but fixed, so the header keeps its height while the signature grows or shrinks */
+        .site-name {
+          line-height: 41px;
+        }
         /* Font size, not transform: scale, so the signature clone lands on the same glyph metrics */
         body.wide-layout .site-name {
           font-size: 50px;
@@ -296,7 +328,6 @@
         border-top: 1px solid var(--fd-border-minimal, #e4e4e7);
         font-size: 12px;
         color: var(--fd-text-secondary, #52525b);
-        transition: max-width 0.4s ease;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -780,7 +811,7 @@
         margin: 0;
         overflow: hidden;
         -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3;
+        -webkit-line-clamp: 4;
       }
 
       .project-card-media {
@@ -801,6 +832,103 @@
 
       [data-theme="heroui-dark"] .project-card-media.is-empty {
         background: color-mix(in srgb, var(--blog-accent) 12%, var(--fd-surface-secondary, #18181b));
+      }
+
+      .project-card-media.is-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-image:
+          radial-gradient(color-mix(in srgb, var(--blog-accent) 22%, transparent) 1px, transparent 1px),
+          linear-gradient(135deg, var(--blog-accent-subtle), transparent 70%);
+        background-size:
+          16px 16px,
+          100% 100%;
+      }
+
+      [data-theme="heroui-dark"] .project-card-media.is-empty {
+        background-image:
+          radial-gradient(color-mix(in srgb, var(--blog-accent) 30%, transparent) 1px, transparent 1px),
+          linear-gradient(135deg, var(--blog-accent-subtle), transparent 70%);
+        background-size:
+          16px 16px,
+          100% 100%;
+      }
+
+      .project-card-initials {
+        font-size: 44px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: color-mix(in srgb, var(--blog-accent) 70%, transparent);
+        transition: transform 300ms ease;
+      }
+
+      .project-card-media--featured .project-card-initials {
+        font-size: 38px;
+      }
+
+      ui-card:hover .project-card-initials {
+        transform: scale(1.03);
+      }
+
+      [data-theme="heroui-dark"] .project-card-initials {
+        color: color-mix(in srgb, var(--blog-accent) 85%, transparent);
+        text-shadow: 0 0 24px color-mix(in srgb, var(--blog-accent) 35%, transparent);
+      }
+
+      [data-muted] .project-card-initials {
+        color: var(--fd-text-tertiary);
+        text-shadow: none;
+      }
+
+      /* Whole card opens the project; the title link's box covers the card. */
+      .project-card-title::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+
+      .project-card-links {
+        position: relative;
+        z-index: 1;
+      }
+
+      ui-card:hover .project-card-title {
+        color: var(--blog-accent);
+      }
+
+      @supports selector(:has(*)) {
+        ui-card:has(.project-card-title:focus-visible) {
+          outline: 2px solid var(--blog-accent);
+          outline-offset: 2px;
+        }
+
+        .project-card-title:focus-visible {
+          outline: none;
+        }
+      }
+
+      .photo-filters {
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 639px) {
+        .photo-filters {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          padding-block: 4px;
+          padding-right: 24px;
+          scrollbar-width: none;
+          mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+        }
+
+        .photo-filters::-webkit-scrollbar {
+          display: none;
+        }
+
+        .photo-filters > ui-tag {
+          flex-shrink: 0;
+        }
       }
 
       /* ─── Polaroid Stack ─── */
@@ -919,6 +1047,34 @@
         }
       }
 
+      /* ─── /photography first paint on phones: the first photo before PhotoGrid builds its tile ─── */
+
+      photo-grid {
+        display: block;
+      }
+
+      .photo-grid-first {
+        display: none;
+        border-radius: 8px;
+        overflow: hidden;
+        background-size: cover;
+        background-position: center;
+        pointer-events: none;
+      }
+
+      .photo-grid-first img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      @media (max-width: 639px) {
+        .photo-grid-first {
+          display: block;
+        }
+      }
+
       /* ─── Route transition ─── */
 
       @keyframes page-enter {
@@ -934,6 +1090,57 @@
 
       #content {
         animation: page-enter 250ms ease-out;
+      }
+
+      /* A page loaded on a photo opens straight into it: the cover photo must not fade in. */
+      #content:has(photo-grid[data-direct]) {
+        animation: none;
+      }
+
+      /* ─── /photography/<id> first paint: the photo where the lightbox will show it ─── */
+
+      @keyframes photo-cover-give-up {
+        to {
+          visibility: hidden;
+        }
+      }
+
+      .photo-cover {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        box-sizing: border-box;
+        padding: 21px 0 calc(48px + env(safe-area-inset-bottom, 0px));
+        background: #000;
+        /* If the script never runs, show the page after all. */
+        animation: photo-cover-give-up 0s 10s forwards;
+      }
+
+      .photo-cover.no-caption {
+        padding: 0;
+      }
+
+      .photo-cover img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .photo-cover p {
+        position: absolute;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 90vw;
+        margin: 0;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 13px;
+        font-family: var(--fd-font-family, sans-serif);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       #content.page-exit {
@@ -1033,7 +1240,9 @@
 
       nav a {
         position: relative;
-        transition: color 150ms ease;
+        transition:
+          color 150ms ease,
+          font-size 0.4s ease;
       }
 
       nav a::after {
@@ -1191,10 +1400,12 @@
 
       @media (prefers-reduced-motion: reduce) {
         header,
-        main,
-        footer,
+        nav,
         .site-name {
           transition: none;
+        }
+        nav a {
+          transition: color 150ms ease;
         }
         #content {
           animation: none;
@@ -1225,18 +1436,6 @@
   </head>
   <body>
     <a href="#content" class="skip-link">Skip to content</a>
-    <script>
-      // Preload LCP images: ui-image src is not discoverable until WC registers
-      document.querySelectorAll(".polaroid ui-image[src]").forEach(function (el, i) {
-        if (i > 2) return;
-        var link = document.createElement("link");
-        link.rel = "preload";
-        link.as = "image";
-        link.href = el.getAttribute("src");
-        link.fetchPriority = "high";
-        document.head.appendChild(link);
-      });
-    </script>
     <ui-progress-bar id="reading-progress" size="m" label="none" value="0"></ui-progress-bar>
     <div id="app">
       <header>
@@ -1245,7 +1444,7 @@
           <a href="/blog" data-route="blog">Blog</a>
           <a href="/portfolio" data-route="portfolio">Portfolio</a>
           <a href="/about" data-route="about">About</a>
-          <div style="display: inline-flex; align-items: center; gap: 2px">
+          <div style="display: inline-flex; align-items: center; gap: 4px">
             <mute-toggle></mute-toggle>
             <theme-toggle></theme-toggle>
           </div>
@@ -1268,7 +1467,7 @@
         </section>
       </main>
       <footer>
-        <span>© 2026</span>
+        <span>© 2026 Kien Nguyen</span>
         <div style="display: flex; gap: 16px">
           <ui-link href="https://github.com/gnuhhung317" size="s" emphasis="subtle" external>GitHub</ui-link>
           <ui-link href="https://linkedin.com/in/duc-hung-bui" size="s" emphasis="subtle" external>LinkedIn</ui-link>

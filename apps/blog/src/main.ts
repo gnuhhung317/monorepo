@@ -25,13 +25,17 @@ if (photos.length > 0) {
   // Add nav link before About
   const nav = document.querySelector("header nav");
   const aboutLink = nav?.querySelector('[data-route="about"]');
-  if (nav && aboutLink) {
+  if (nav && aboutLink && !nav.querySelector('[data-route="photography"]')) {
     const link = document.createElement("a");
     link.href = "/photography";
     link.dataset.route = "photography";
     link.textContent = "Photography";
     nav.insertBefore(link, aboutLink);
   }
+  registerPatternRoute({
+    prefix: "photography/",
+    load: (id) => import("./pages/photography.js").then((m) => m.findPhotoRoute(id)),
+  });
 }
 
 // Dynamic routes: post/* and project/* are loaded on-demand

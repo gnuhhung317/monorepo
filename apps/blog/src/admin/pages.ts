@@ -10,6 +10,7 @@ import { unsafeCSS } from "lit";
 import { loadAdminState, saveThemeToBackend, getPagesSelectedSlug, setPagesSelectedSlug } from "./theme.js";
 import { getMd, mdSync, wrapCodeBlocks } from "../pages/editor/preview.js";
 import { setupScrollSync } from "../pages/editor/scroll-sync.js";
+import { fitTextareaToContent } from "../lib/textarea-fit.js";
 import { TEXT_PRIMARY, TEXT_SECONDARY, BORDER_MINIMAL, FORM_INPUT_BG } from "@maneki/foundation";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
@@ -310,6 +311,36 @@ export class AdminPages extends LitElement {
 
     .admin-split ui-scrollbar {
       flex: 1;
+    }
+
+    /* Touch screens: one page scroll instead of nested scroll panes */
+    @media (pointer: coarse) {
+      :host,
+      .admin-main {
+        height: auto;
+        overflow: visible;
+      }
+      :host {
+        min-height: 100dvh;
+      }
+      ui-side-panel-menu {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        align-self: flex-start;
+      }
+      .admin-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: var(--fd-surface-secondary, #fff);
+      }
+      .admin-split {
+        flex: none;
+      }
+      #page-content {
+        min-height: 50dvh;
+      }
     }
 
     .admin-textarea-wrap {
@@ -782,6 +813,7 @@ export class AdminPages extends LitElement {
           </ui-accordion-item>
           <textarea
             id="page-content"
+            ${ref((el) => el && fitTextareaToContent(el as HTMLTextAreaElement))}
             .value=${page.content}
             @input=${(e: Event) => {
               page.content = (e.target as HTMLTextAreaElement).value;

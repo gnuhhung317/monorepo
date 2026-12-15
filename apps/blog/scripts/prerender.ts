@@ -12,6 +12,7 @@ import { createServer } from "vite";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { applyPageMeta, type PageImage } from "../src/lib/page-meta.js";
 
 if (typeof globalThis.CSSStyleSheet === "undefined") {
   Object.defineProperty(globalThis, "CSSStyleSheet", {
@@ -45,7 +46,12 @@ async function prerender(): Promise<void> {
       SITE_URL: string;
       SITE_TITLE: string;
     };
-    type PrerenderRoute = { id: string; render: () => string; meta?: { title?: string; description?: string } };
+    type PrerenderRoute = {
+      id: string;
+      render: () => string;
+      meta?: { title?: string; description?: string; image?: PageImage };
+      preloadImages?: () => Array<string | { href: string; srcset?: string; sizes?: string; media?: string }>;
+    };
     interface RouteModule {
       [key: string]: PrerenderRoute | PrerenderRoute[];
     }
@@ -57,7 +63,7 @@ async function prerender(): Promise<void> {
     const { projectRoutes } = (await vite.ssrLoadModule("/src/pages/project.ts")) as RouteModule;
     const { resumeRoute } = (await vite.ssrLoadModule("/src/pages/resume.ts")) as RouteModule;
     const { aboutRoute } = (await vite.ssrLoadModule("/src/pages/about.ts")) as RouteModule;
-    const { photographyRoute } = (await vite.ssrLoadModule("/src/pages/photography.ts")) as RouteModule;
+    const { photographyRoute, photoRoutes } = (await vite.ssrLoadModule("/src/pages/photography.ts")) as RouteModule;
     const { mapRoute } = (await vite.ssrLoadModule("/src/pages/map.ts")) as RouteModule;
 
     const allRoutes: PrerenderRoute[] = [
@@ -66,6 +72,7 @@ async function prerender(): Promise<void> {
       ...(postRoutes as PrerenderRoute[]),
       portfolioRoute as PrerenderRoute,
       photographyRoute as PrerenderRoute,
+      ...(photoRoutes as PrerenderRoute[]),
       mapRoute as PrerenderRoute,
       ...(projectRoutes as PrerenderRoute[]),
       ...(draftRoutes as PrerenderRoute[]),
@@ -101,8 +108,20 @@ async function prerender(): Promise<void> {
       .join("\n");
     const fontFaceStyle = fontFace ? `<style>${fontFace}</style>` : "";
 
+    const { analyticsSnippet } = (await vite.ssrLoadModule("/src/lib/analytics.ts")) as {
+      analyticsSnippet: () => string;
+    };
+    const analyticsScripts = analyticsSnippet();
     let shell = readFileSync(resolve(root, "dist/index.html"), "utf-8");
     shell = shell.replace("</head>", `${fontPreload}\n${fontFaceStyle}\n</head>`);
+    // Same link main.ts adds when there are photos, here so the header has its final size before JS runs
+    const { photos } = (await vite.ssrLoadModule("virtual:photos")) as { photos: unknown[] };
+    if (photos.length > 0) {
+      shell = shell.replace(
+        '<a href="/about" data-route="about">',
+        '<a href="/photography" data-route="photography">Photography</a>\n          <a href="/about" data-route="about">',
+      );
+    }
     console.log(`Prerendering ${allRoutes.length} routes...`);
 
     for (const route of allRoutes) {
@@ -111,32 +130,39 @@ async function prerender(): Promise<void> {
       const pageUrl = route.id === "home" ? `${SITE_URL}/` : `${SITE_URL}/${route.id}`;
 
       // Inject content + meta into shell
-      let page = shell
-        .replace(/<main id="content">[\s\S]*?<\/main>/, `<main id="content" data-prerendered>${html}</main>`)
-        .replace(/<title>.*?<\/title>/, `<title>${pageTitle}</title>`)
-        .replace(/og:title" content="[^"]*"/, `og:title" content="${pageTitle}"`)
-        .replace(/og:url" content="[^"]*"/, `og:url" content="${pageUrl}"`)
-        .replace(/rel="canonical" href="[^"]*"/, `rel="canonical" href="${pageUrl}"`);
+      let page = shell.replace(
+        /<main id="content">[\s\S]*?<\/main>/,
+        () => `<main id="content" data-prerendered>${html}</main>`,
+      );
+      page = applyPageMeta(page, {
+        title: pageTitle,
+        url: pageUrl,
+        description: route.meta?.description,
+        image: route.meta?.image,
+      });
 
-      if (route.meta?.description) {
-        page = page
-          .replace(/og:description" content="[^"]*"/, `og:description" content="${route.meta.description}"`)
-          .replace(/name="description" content="[^"]*"/, `name="description" content="${route.meta.description}"`);
+      // Preload above-the-fold images (e.g. the LCP image). They render inside the
+      // ui-image shadow root, which the browser's preload scanner can't see.
+      // Browsers without imagesrcset support fall back to href.
+      const attr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      const seen = new Set<string>();
+      const imgPreloads = (route.preloadImages?.() ?? [])
+        .map((item) => (typeof item === "string" ? { href: item } : item))
+        .filter(
+          ({ href }) => (href.startsWith("https://") || href.startsWith("/")) && !seen.has(href) && seen.add(href),
+        )
+        .map(({ href, srcset, sizes, media }) => {
+          const responsive = srcset && sizes ? ` imagesrcset="${attr(srcset)}" imagesizes="${attr(sizes)}"` : "";
+          const mediaAttr = media ? ` media="${attr(media)}"` : "";
+          return `<link rel="preload" href="${attr(href)}"${responsive}${mediaAttr} as="image" fetchpriority="high" />`;
+        })
+        .join("\n");
+      if (imgPreloads) {
+        page = page.replace("</head>", `${imgPreloads}\n</head>`);
       }
 
-      // Preload LCP images for home page (polaroid stack photos are in Shadow DOM)
-      if (route.id === "home") {
-        const imgPreloads = [...html.matchAll(/src="(https?:\/\/[^"]+|\/api\/images\/[^"]+)"/g)]
-          .slice(0, 3)
-          .map(([, url]) => `<link rel="preload" href="${url}" as="image" fetchpriority="high" />`)
-          .join("\n");
-        if (imgPreloads) {
-          page = page.replace("</head>", `${imgPreloads}\n</head>`);
-        }
-      }
-
-      // Add wide-layout class for photography page
-      if (route.id === "photography") {
+      // Add wide-layout class for the photography page and its per-photo pages
+      if (route.id === "photography" || route.id.startsWith("photography/")) {
         page = page.replace("<body", '<body class="wide-layout"');
       }
 
@@ -154,12 +180,17 @@ async function prerender(): Promise<void> {
     }
 
     // Generate 404.html — Cloudflare Pages serves this for unknown routes
-    const notFoundHtml = shell
-      .replace(
-        /<main id="content">[\s\S]*?<\/main>/,
-        `<main id="content"><p class="body-01 text-secondary">Page not found.</p></main>`,
-      )
-      .replace(/<title>.*?<\/title>/, `<title>Not Found \u2014 ${SITE_TITLE}</title>`);
+    const { renderNotFound, NOT_FOUND_TITLE, NOT_FOUND_TEXT } = (await vite.ssrLoadModule(
+      "/src/pages/not-found.ts",
+    )) as {
+      renderNotFound: () => string;
+      NOT_FOUND_TITLE: string;
+      NOT_FOUND_TEXT: string;
+    };
+    const notFoundHtml = applyPageMeta(
+      shell.replace(/<main id="content">[\s\S]*?<\/main>/, () => `<main id="content">${renderNotFound()}</main>`),
+      { title: `${NOT_FOUND_TITLE} \u2014 ${SITE_TITLE}`, description: NOT_FOUND_TEXT, robots: "noindex" },
+    );
     writeFileSync(resolve(root, "dist/404.html"), notFoundHtml);
     console.log("  \u2713 /404.html");
 
