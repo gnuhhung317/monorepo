@@ -31,7 +31,7 @@ function run(hostname: string, webdriver = false) {
 
 describe("analyticsSnippet", () => {
   it("loads GA and Ahrefs on the production host", () => {
-    const { win, appended } = run("kien.maneki.tech");
+    const { win, appended } = run("portfolio.marcus.id.vn");
     expect(appended.map((s) => s.src)).toEqual([
       "https://www.googletagmanager.com/gtag/js?id=G-TFK84DSH0B",
       "https://analytics.ahrefs.com/analytics.js",
