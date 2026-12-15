@@ -13,7 +13,7 @@ Use Cloudflare R2 for storage with client-side image optimization before upload.
 
 ### Storage
 
-- R2 bucket `maneki-blog-images` with custom domain `blog-images.maneki.tech`
+- an R2 bucket with a custom image domain (`IMAGES_BASE_URL`)
 - Images served directly from R2 (no Worker proxy needed for readers)
 - Upload/delete/list behind CF Access auth at `/api/images`
 - `IMAGES_BASE_URL` env var controls URL prefix (production: R2 domain, local: `/api/images`)

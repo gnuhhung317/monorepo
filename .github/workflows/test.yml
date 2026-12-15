@@ -38,7 +38,7 @@ jobs:
         with:
           auto-install: true
       - run: npm ci
-      - name: Build packages and catalog
-        run: moon run foundation:build ui-components:build grid-layout:build flex-layout:build charts:build catalog:build
+      # moon resolves blog:typecheck's ^:build dependencies itself; the unit test
+      # tasks read sources, so no separate build step is needed here.
       - name: Test and type-check
         run: moon run :test blog:typecheck

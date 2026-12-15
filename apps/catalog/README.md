@@ -1,6 +1,6 @@
 # @maneki/catalog
 
-Visual catalog app for the Maneki design system. Renders all foundation tokens and UI components with key variants on deterministic pages. Used as the target for Playwright visual and accessibility regression tests.
+Visual catalog app for the Marcus design system. Renders all foundation tokens and UI components with key variants on deterministic pages. Used as the target for Playwright visual and accessibility regression tests.
 
 - 56 pages (6 foundation + 48 component + 2 layout)
 - 122 Playwright tests per browser project (56 visual + 56 a11y + icon-only button, layout, and mobile checks)

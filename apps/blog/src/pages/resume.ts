@@ -26,7 +26,7 @@ export const resumeRoute: Route = {
   meta: {
     title: "Resume",
     description:
-      "Lead Software Engineer with 14+ years of experience. Go, TypeScript, Java, Python. Distributed systems, micro-frontends, fine-grained authorization.",
+      "Final-year Computer Science student (HUST). Java, Spring Boot, SQL, Python. Backend services on Kafka, Redis and PostgreSQL, deployed with Docker and Kubernetes.",
   },
   showProgress: true,
   render: renderResumePage,

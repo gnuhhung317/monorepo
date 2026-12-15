@@ -8,6 +8,7 @@ import { sitemapPlugin } from "./plugins/sitemap.js";
 import { rssFeedPlugin } from "./plugins/rss-feed.js";
 import { pagesPlugin } from "./plugins/pages.js";
 import { injectTokensPlugin } from "./plugins/inject-tokens.js";
+import { siteIdentityPlugin } from "./plugins/site-identity.js";
 import { devAliases } from "../../shared/vite-dev-aliases.js";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -46,6 +47,7 @@ export default defineConfig(({ command }) => ({
       },
     },
     injectTokensPlugin(),
+    siteIdentityPlugin(),
     markdownPostsPlugin(),
     portfolioProjectsPlugin(),
     photographyPlugin(),

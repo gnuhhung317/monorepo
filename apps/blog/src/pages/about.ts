@@ -26,7 +26,7 @@ export const aboutRoute: Route = {
   meta: {
     title: "About",
     description:
-      "Lead Software Engineer with 14+ years of experience across the full stack. Polyglot engineer specializing in distributed systems, micro-frontend architecture, and fine-grained authorization.",
+      "Final-year Computer Science student at HUST. I build backend services and the Kubernetes/VMware layer underneath them — Java, Spring Boot, Kafka, Docker.",
   },
   render: renderAboutPage,
 };

@@ -3,7 +3,7 @@
 **Status:** Superseded by [ADR-017](017-blog-hono-turso-backend.md)
 **Date:** 2026-03
 
-**Context:** Need a personal blog + portfolio app within the monorepo. Must support mixed content (technical posts with code blocks, prose, images), dark theme, and leverage the existing Maneki design system. The blog should be easy to write for and produce WYSIWYG results.
+**Context:** Need a personal blog + portfolio app within the monorepo. Must support mixed content (technical posts with code blocks, prose, images), dark theme, and leverage the existing design system. The blog should be easy to write for and produce WYSIWYG results.
 
 ## Decision
 
@@ -39,7 +39,7 @@ src/pages/{home,blog,post}.ts          (consume posts, render to DOM)
 
 ## Rationale
 
-- **WYSIWYG without a WYSIWYG editor.** The dev server IS the preview. No external editor can render with Maneki tokens, so the blog itself is the source of truth for how content looks.
+- **WYSIWYG without a WYSIWYG editor.** The dev server IS the preview. No external editor can render with design-system tokens, so the blog itself is the source of truth for how content looks.
 - **Git-native workflow.** Posts are version-controlled, PR-reviewable, diffable. No external CMS dependency.
 - **Zero infrastructure.** Static output deploys to Cloudflare Pages (like the catalog). No server, no database, no API keys.
 - **Familiar tooling.** Write in VS Code (or Obsidian/Typora), preview in browser with Vite HMR.

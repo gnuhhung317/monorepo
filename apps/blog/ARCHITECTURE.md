@@ -269,12 +269,12 @@ Review and brainstorm panels stream Claude responses via CF AI Gateway (avoids A
 ## Deployment Pipeline
 
 ```
-Editor "Publish" → API saves to Turso → API triggers GitHub Actions (repository_dispatch)
+Editor "Publish" → API saves to Turso → triggerDeploy() fires repository_dispatch
   → GitHub Actions runs: vite build (fetches from Turso) → deploys to CF Pages
-  → Deploy FAB polls status → shows success/failure
+  → record-deploy.ts writes the outcome → Deploy FAB shows success/failure
 ```
 
-Content changes require a full rebuild because all data is baked at build time. The deploy trigger automates this: the editor's publish flow saves to Turso, then fires a `repository_dispatch` event to GitHub Actions, which rebuilds and deploys.
+Content changes require a full rebuild because all data is baked at build time. `src/api/deploy-trigger.ts` is the single place that dispatches the workflow and opens the `deployments` row; the publish/unpublish/delete/reorder routes call it, as does the deploy FAB through `POST /api/deploy`. Editor autosave does not — it fires on a typing debounce, so the `published_snapshot` diff flags the row as changed and the Publish/Update button (which does dispatch) ships it. A dispatch that GitHub rejects never fails the save: the write is already committed, so the route answers `200` with `deploy.ok = false` and the FAB stays available. See [ADR-021](../../docs/adr/021-deploy-flow.md) for the full rebuild-trigger table.
 
 ## Design Decisions
 

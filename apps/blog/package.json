@@ -8,8 +8,8 @@
     "dev": "vite --port 5175",
     "build": "vite build && tsx scripts/prerender.ts",
     "preview": "vite preview --port 5175",
-    "new-post": "tsx scripts/new-post.ts",
     "migrate": "tsx scripts/migrate.ts",
+    "seed": "tsx scripts/seed-content.ts",
     "dev:pages": "wrangler pages dev dist --compatibility-date 2024-12-01"
   },
   "dependencies": {

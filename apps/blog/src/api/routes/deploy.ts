@@ -6,47 +6,20 @@
 
 import { Hono } from "hono";
 import type { Env } from "../index.js";
-
-const REPO = "maneki-technology/monorepo";
+import { triggerDeploy } from "../deploy-trigger.js";
 
 export const deploy = new Hono<Env>()
 
   // Trigger deploy manually
   .post("/", async (c) => {
-    const db = c.get("db");
-    const ghToken = c.env.GH_DEPLOY_TOKEN;
-    const email = c.get("userEmail");
-    const deployId = `gh-${Date.now().toString(36)}`;
+    const result = await triggerDeploy(c.get("db"), c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
 
-    if (!ghToken) return c.json({ error: "GH_DEPLOY_TOKEN not configured" }, 500);
-
-    try {
-      const response = await fetch(`https://api.github.com/repos/${REPO}/dispatches`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${ghToken}`,
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "User-Agent": "maneki-blog",
-        },
-        body: JSON.stringify({ event_type: "deploy-blog", client_payload: { deploy_id: deployId } }),
-      });
-      if (!response.ok) {
-        return c.json(
-          { error: "GitHub dispatch failed", status: response.status, message: await response.text() },
-          502,
-        );
-      }
-    } catch {
-      return c.json({ error: "GitHub dispatch failed" }, 502);
+    if (!result.ok) {
+      if (result.code === "not_configured") return c.json({ error: result.error }, 500);
+      return c.json({ error: result.error, status: result.status, message: result.message }, 502);
     }
 
-    await db.execute({
-      sql: "INSERT INTO deployments (id, triggered_by, status) VALUES (?, ?, 'building')",
-      args: [deployId, email],
-    });
-
-    return c.json({ ok: true, deploymentId: deployId });
+    return c.json({ ok: true, deploymentId: result.deploymentId });
   })
 
   // Latest deployment status — the deploy workflow records the outcome

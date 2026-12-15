@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Env } from "../index.js";
+import { triggerDeploy } from "../deploy-trigger.js";
 
 const createPageSchema = z.object({
   slug: z
@@ -123,11 +124,14 @@ export const pages = new Hono<Env>()
       sql: `UPDATE pages SET ${setClauses.join(", ")} WHERE slug = ?`,
       args,
     });
+    // Only the publish toggle rebuilds the site — a plain content save is the editor's 1s autosave.
+    const deploy =
+      updates.status !== undefined ? await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail")) : null;
     const result = await db.execute({
       sql: "SELECT * FROM pages WHERE slug = ?",
       args: [newSlug],
     });
-    return c.json({ ok: true, page: result.rows[0] });
+    return c.json({ ok: true, page: result.rows[0], deploy });
   })
 
   // Soft delete page by slug
@@ -137,5 +141,6 @@ export const pages = new Hono<Env>()
       sql: "UPDATE pages SET status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
       args: [c.req.param("slug")],
     });
-    return c.json({ ok: true });
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, deploy });
   });

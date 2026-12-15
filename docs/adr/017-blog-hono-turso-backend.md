@@ -148,7 +148,7 @@ DELETE /api/images/:name       Delete image
 - Local dev requires `.dev.vars` with Turso credentials (loaded by `vite.config.ts`).
 - `moon run blog:dev-pages` must be used instead of `npm run dev` to get the full API + static serving.
 - Editor bundle includes Shiki (~294KB gzip: 111KB) — acceptable for an admin-only page.
-- Images stored in Cloudflare R2 (`maneki-blog-images` bucket), served via custom domain `blog-images.maneki.tech`.
+- Images stored in Cloudflare R2 (an R2 bucket, served via its own public domain.
 - `IMAGES_BASE_URL` env var controls image URL prefix (production: R2 domain, local: `/api/images`).
 
 ## Future

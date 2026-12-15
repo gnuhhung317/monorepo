@@ -101,19 +101,7 @@ async function prerender(): Promise<void> {
       .join("\n");
     const fontFaceStyle = fontFace ? `<style>${fontFace}</style>` : "";
 
-    // Analytics
-    const analyticsScripts = `<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-TFK84DSH0B"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-TFK84DSH0B');
-</script>
-<script src="https://analytics.ahrefs.com/analytics.js" data-key="rIT8Ie5siYYFl5VWI52zlw" async></script>`;
-
     let shell = readFileSync(resolve(root, "dist/index.html"), "utf-8");
-    shell = shell.replace("</body>", `${analyticsScripts}\n</body>`);
     shell = shell.replace("</head>", `${fontPreload}\n${fontFaceStyle}\n</head>`);
     console.log(`Prerendering ${allRoutes.length} routes...`);
 
@@ -138,10 +126,9 @@ async function prerender(): Promise<void> {
 
       // Preload LCP images for home page (polaroid stack photos are in Shadow DOM)
       if (route.id === "home") {
-        const imgPreloads = (html.match(/src="(https:\/\/blog-images[^"]+)"/g) || [])
+        const imgPreloads = [...html.matchAll(/src="(https?:\/\/[^"]+|\/api\/images\/[^"]+)"/g)]
           .slice(0, 3)
-          .map((m) => m.replace(/src="([^"]+)"/, "$1"))
-          .map((url) => `<link rel="preload" href="${url}" as="image" fetchpriority="high" />`)
+          .map(([, url]) => `<link rel="preload" href="${url}" as="image" fetchpriority="high" />`)
           .join("\n");
         if (imgPreloads) {
           page = page.replace("</head>", `${imgPreloads}\n</head>`);

@@ -2,7 +2,7 @@
 
 ## OVERVIEW
 
-Dedicated visual catalog app for the Maneki design system. Renders all foundation tokens and UI components with key variants on static pages. Used as the target for Playwright screenshot-based visual regression tests (visual + accessibility). Pure Vite + vanilla TypeScript.
+Dedicated visual catalog app for the Marcus design system. Renders all foundation tokens and UI components with key variants on static pages. Used as the target for Playwright screenshot-based visual regression tests (visual + accessibility). Pure Vite + vanilla TypeScript.
 
 ## STRUCTURE
 

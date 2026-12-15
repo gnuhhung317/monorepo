@@ -5,11 +5,11 @@ export const portfolioRoute: Route = {
   id: "portfolio",
   meta: {
     title: "Portfolio",
-    description: "Selected engineering work across authorization, fintech dashboards, and frontend platforms.",
+    description: "Selected work across microservice backends, event-driven systems, and Kubernetes platforms.",
   },
   render: () => `
     <h1 class="heading-02 mb-2">Portfolio</h1>
-    <p class="body-01 text-secondary mb-4">Selected engineering work across authorization, fintech dashboards, and frontend platforms.</p>
+    <p class="body-01 text-secondary mb-4">Selected work across microservice backends, event-driven systems, and Kubernetes platforms.</p>
     <div class="project-grid reveal-stagger">
       ${projects
         .map(
