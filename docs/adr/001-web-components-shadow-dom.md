@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-03
-**Context:** Choosing a component technology for the Maneki design system.
+**Context:** Choosing a component technology for the design system.
 
 ## Decision
 

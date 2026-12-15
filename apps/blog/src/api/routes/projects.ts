@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Env } from "../index.js";
+import { triggerDeploy } from "../deploy-trigger.js";
 import { buildSetClauses, toJson, toBool } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
 
@@ -124,7 +125,9 @@ export const projects = new Hono<Env>()
         args: [i, slugs[i]],
       });
     }
-    return c.json({ ok: true });
+    // The published portfolio page lists projects in this order
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, deploy });
   })
 
   // Update project by slug
@@ -195,10 +198,11 @@ export const projects = new Hono<Env>()
       sql: "UPDATE projects SET status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
       args: [c.req.param("slug")],
     });
-    return c.json({ ok: true });
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, deploy });
   })
 
-  // Publish — set published + trigger deploy
+  // Publish — set published + rebuild the static site
   .put("/:slug/publish", zValidator("json", updateProjectSchema), async (c) => {
     const db = c.get("db");
     const slug = c.req.param("slug");
@@ -251,10 +255,11 @@ export const projects = new Hono<Env>()
       await db.execute({ sql: "UPDATE projects SET published_snapshot = ? WHERE slug = ?", args: [snapshot, newSlug] });
     }
 
-    return c.json({ ok: true, slug: newSlug });
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, slug: newSlug, deploy });
   })
 
-  // Unpublish — set draft
+  // Unpublish — set draft + rebuild so the project leaves the public site
   .put("/:slug/unpublish", async (c) => {
     const db = c.get("db");
     const slug = c.req.param("slug");
@@ -264,7 +269,8 @@ export const projects = new Hono<Env>()
       args: [slug],
     });
 
-    return c.json({ ok: true });
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, deploy });
   })
 
   // ─── Batch operations ────────────────────────────────────────────────────
@@ -280,10 +286,12 @@ export const projects = new Hono<Env>()
       sql: `UPDATE projects SET status = 'deleted', updated_at = datetime('now') WHERE slug IN (${placeholders})`,
       args: slugs,
     });
-    return c.json({ ok: true, count: slugs.length });
+
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, count: slugs.length, deploy });
   })
 
-  // Batch publish — set all to published
+  // Batch publish — set all to published + ONE deploy for the whole batch
   .post("/batch/publish", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
     const db = c.get("db");
     const { slugs } = c.req.valid("json");
@@ -295,10 +303,11 @@ export const projects = new Hono<Env>()
       args: slugs,
     });
 
-    return c.json({ ok: true, count: slugs.length });
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, count: slugs.length, deploy });
   })
 
-  // Batch unpublish — set all to draft
+  // Batch unpublish — set all to draft + ONE deploy for the whole batch
   .post("/batch/unpublish", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
     const db = c.get("db");
     const { slugs } = c.req.valid("json");
@@ -310,5 +319,6 @@ export const projects = new Hono<Env>()
       args: slugs,
     });
 
-    return c.json({ ok: true, count: slugs.length });
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, count: slugs.length, deploy });
   });

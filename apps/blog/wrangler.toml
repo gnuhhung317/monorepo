@@ -1,10 +1,19 @@
 # Wrangler config for local dev with CF Pages Functions.
 # Usage: npx wrangler pages dev dist --compatibility-date 2024-12-01
 
-name = "maneki-blog"
+name = "hung-portfolio"
 compatibility_date = "2024-12-01"
 pages_build_output_dir = "dist"
 
+# Runtime configuration is NOT declared here. Pages rejects a deployment whose
+# config reuses a binding name already set in Pages → Settings → Environment
+# variables, and that dashboard env is where TURSO_URL, TURSO_AUTH_TOKEN,
+# CF_ACCESS_AUD and CF_ACCESS_TEAM_DOMAIN belong (Production *and* Preview).
+
+# R2 bucket exists in this account. If Pages → Settings already declares an
+# IMAGES_BUCKET binding, wrangler refuses the deploy with "Binding name
+# 'IMAGES_BUCKET' already in use" — in that case comment this block back out and
+# let the dashboard own the binding, since one source is enough.
 [[r2_buckets]]
 binding = "IMAGES_BUCKET"
-bucket_name = "maneki-blog-images"
+bucket_name = "hung-portfolio-images"

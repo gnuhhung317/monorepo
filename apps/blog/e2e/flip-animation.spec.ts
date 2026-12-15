@@ -9,7 +9,33 @@ test.describe("FLIP signature animation", () => {
   test("hero signature is visible on home page", async ({ page }) => {
     const hero = page.locator(".hero-accent");
     await expect(hero).toBeVisible();
-    await expect(hero).toContainText("Kien Nguyen");
+
+    const [heroText, siteNameText] = await page.evaluate(() => [
+      document.querySelector(".hero-accent")?.textContent?.trim(),
+      document.querySelector(".site-name")?.textContent?.trim(),
+    ]);
+    // Keep in sync with SITE_TITLE (src/config.ts) and the default --text of
+    // public/fonts/subset-signature-font.py; a mismatch renders tofu.
+    expect(heroText).toBe("Bùi Đức Hùng");
+    expect(siteNameText).toBe(heroText);
+  });
+
+  test("signature font is wired to the elements that render the name", async ({ page }) => {
+    const actual = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const face = [...document.fonts].find((f) => f.family.replace(/["']/g, "") === "Signature");
+      return {
+        status: face?.status,
+        hero: getComputedStyle(document.querySelector(".hero-accent")!).fontFamily,
+        siteName: getComputedStyle(document.querySelector(".site-name")!).fontFamily,
+      };
+    });
+    expect(actual.status).toBe("loaded");
+    expect(actual.hero).toContain("Signature");
+    expect(actual.siteName).toContain("Signature");
+    // Glyph coverage cannot be asserted here: document.fonts.check() reports true for
+    // characters the subset does not contain. public/fonts/subset-signature-font.py is
+    // the gate that fails on a missing glyph.
   });
 
   test("site-name is hidden on home page", async ({ page }) => {
@@ -161,7 +187,7 @@ test.describe("FLIP signature animation", () => {
     await page.waitForTimeout(600);
 
     const cloneFont = await page.evaluate(() => (window as unknown as Record<string, string>).__cloneFont);
-    expect(cloneFont).toContain("Homeland");
+    expect(cloneFont).toContain("Signature");
   });
 
   test("forward: clone position starts near hero position", async ({ page }) => {

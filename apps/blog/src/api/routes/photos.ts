@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Env } from "../index.js";
+import { triggerDeploy } from "../deploy-trigger.js";
 import { buildSetClauses, toBool } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
 import { putThumbnail, deleteThumbnail, safeStem } from "../thumbnails.js";
@@ -247,7 +248,11 @@ export const photos = new Hono<Env>()
         });
       }
     }
-    return c.json({ ok: true });
+    // The edit modal always sends status; the thumbnail backfill does not, so this only
+    // rebuilds on deliberate photo edits instead of once per regenerated thumbnail.
+    const deploy =
+      updates.status !== undefined ? await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail")) : null;
+    return c.json({ ok: true, deploy });
   })
 
   // Reupload photo — replace image + delete old R2 objects + clear thumbnail/thumbhash
@@ -324,5 +329,6 @@ export const photos = new Hono<Env>()
       sql: "UPDATE photos SET status = 'deleted', updated_at = datetime('now') WHERE id = ?",
       args: [Number(c.req.param("id"))],
     });
-    return c.json({ ok: true });
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, deploy });
   });

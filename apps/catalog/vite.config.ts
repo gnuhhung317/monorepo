@@ -54,10 +54,10 @@ export default defineConfig(({ command }) => ({
         navigateFallback: null,
       },
       manifest: {
-        name: "Maneki Design System Catalog",
-        short_name: "Maneki Catalog",
+        name: "Marcus Design System Catalog",
+        short_name: "Marcus Catalog",
         description:
-          "Visual catalog for the Maneki design system — foundation tokens, 50 Web Components, and layout primitives.",
+          "Visual catalog for the Marcus design system — foundation tokens, 50 Web Components, and layout primitives.",
         theme_color: "#186ade",
         background_color: "#f8f9fa",
         display: "standalone",

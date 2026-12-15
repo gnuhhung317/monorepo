@@ -18,7 +18,6 @@ export interface PreloadImage {
   /** Media query for the preload, e.g. only on screens where the image is above the fold. */
   media?: string;
 }
-
 export interface Route {
   id: string;
   render?: () => string;
@@ -83,15 +82,6 @@ function findClickedAnchor(event: MouseEvent): HTMLAnchorElement | null {
 
   const target = event.target;
   return target instanceof Element ? target.closest("a[href]") : null;
-}
-
-function trackPageView(routeId: string, route: Route): void {
-  window.gtag?.("event", "page_view", {
-    page_title: route.meta?.title ? `${route.meta.title} — ${SITE_TITLE}` : SITE_TITLE,
-    page_location: window.location.href,
-    page_path: routeId === "home" ? "/" : `/${routeId}`,
-    send_to: GA_MEASUREMENT_ID,
-  });
 }
 
 async function resolveRoute(routeId: string): Promise<Route | undefined> {
@@ -220,9 +210,6 @@ export async function renderRoute(): Promise<void> {
         if (version === renderVersion) route.setup?.();
       });
     }
-  }
-  if (prevRoute && prevRoute !== routeId) {
-    trackPageView(routeId, route);
   }
   window.dispatchEvent(new Event("route-changed"));
   previousRoute = routeId;

@@ -11,24 +11,32 @@ import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-tooltip.js";
 import { api } from "../lib/api.js";
 
+const IDLE_POLL_MS = 15000;
+
 @customElement("deploy-fab")
 export class DeployFab extends LitElement {
   @state() private _status: "idle" | "building" | "deploying" | "success" | "failure" = "idle";
   @state() private _expanded = false;
   @query("ui-tooltip") private _tooltip?: HTMLElement & { open: boolean };
   private _pollTimer: ReturnType<typeof setInterval> | null = null;
+  private _idleTimer: ReturnType<typeof setInterval> | null = null;
 
   connectedCallback() {
     super.connectedCallback();
     this._checkStatus();
+    // Publishing from any admin page now starts a build on its own, so watch for it
+    // instead of only reflecting a build this button started.
+    this._idleTimer = setInterval(() => this._checkStatus(), IDLE_POLL_MS);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this._pollTimer) clearInterval(this._pollTimer);
+    if (this._idleTimer) clearInterval(this._idleTimer);
   }
 
   private async _checkStatus(): Promise<void> {
+    if (this._loading) return;
     try {
       const res = await api.api.deploy.status.$get();
       if (!res.ok) return;

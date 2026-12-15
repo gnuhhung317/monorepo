@@ -57,14 +57,19 @@ jobs:
         run: npm run build
         working-directory: packages/grid-layout
 
-      # The build only reads Turso; record-deploy below is the only writer.
-      - name: Build blog
+      # Every blog build reads Turso, so a missing credential is fatal — say so at minute one.
+      - name: Check Turso secrets
         run: |
-          if [ -z "$TURSO_AUTH_TOKEN" ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            echo "::notice::Read-only Turso token unavailable (fork PR?); skipping blog build"
-            exit 0
+          if [ -z "$TURSO_URL" ] || [ -z "$TURSO_READ_ONLY_AUTH_TOKEN" ]; then
+            echo "::error::TURSO_URL and TURSO_READ_ONLY_AUTH_TOKEN must be set in this repository's Actions secrets."
+            exit 1
           fi
-          npm run build
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_READ_ONLY_AUTH_TOKEN: ${{ secrets.TURSO_READ_ONLY_AUTH_TOKEN }}
+
+      - name: Build blog
+        run: npm run build
         working-directory: apps/blog
         env:
           TURSO_URL: ${{ secrets.TURSO_URL }}
@@ -77,7 +82,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages project create maneki-blog --production-branch=main
+          command: pages project create hung-portfolio --production-branch=main
 
       - name: Deploy to Cloudflare Pages
         id: deploy
@@ -86,7 +91,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=maneki-blog --branch=${{ github.head_ref || github.ref_name }} --commit-dirty=true
+          command: pages deploy dist --project-name=hung-portfolio --branch=${{ github.head_ref || github.ref_name }} --commit-dirty=true
           workingDirectory: apps/blog
 
       - name: Comment preview URL
@@ -105,8 +110,11 @@ jobs:
             if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             else await github.rest.issues.createComment({ owner, repo, issue_number, body });
 
+      # Bookkeeping must not fail a deploy that worked: the failure recorder below
+      # would otherwise write status='failure' over a live, successful deployment.
       - name: Record deploy
         if: github.event_name != 'pull_request'
+        continue-on-error: true
         run: npx tsx scripts/record-deploy.ts success
         working-directory: apps/blog
         env:

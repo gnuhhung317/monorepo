@@ -85,8 +85,15 @@ describe("sitemapPlugin", () => {
 
     expect(lastmod.has(`${SITE_URL}/blog`)).toBe(true);
     expect(lastmod.get(`${SITE_URL}/blog`)).toBeUndefined();
-    expect(lastmod.get(`${SITE_URL}/photography`)).toBeUndefined();
+    expect(lastmod.has(`${SITE_URL}/photography`)).toBe(false);
     expect(lastmod.get(`${SITE_URL}/about`)).toBeUndefined();
     expect(lastmod.get(`${SITE_URL}/`)).toBe("2026-05-03");
+  });
+
+  it("omits /photography when no photo has been published", async () => {
+    const lastmod = await generate();
+
+    expect(lastmod.has(`${SITE_URL}/photography`)).toBe(false);
+    expect(lastmod.has(`${SITE_URL}/blog`)).toBe(true);
   });
 });

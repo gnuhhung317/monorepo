@@ -1,8 +1,8 @@
-# MANEKI MONOREPO — KNOWLEDGE BASE
+# MARCUS MONOREPO — KNOWLEDGE BASE
 
 ## OVERVIEW
 
-Maneki Technology monorepo. TypeScript-focused workspace for Web Components, design system packages, the visual catalog, and the blog/portfolio app.
+Marcus monorepo — fork of the Maneki Technology design system. TypeScript-focused workspace for Web Components, design system packages, the visual catalog, and the blog/portfolio app.
 
 | Area        | Projects                                            | Stack                       |
 | ----------- | --------------------------------------------------- | --------------------------- |
@@ -14,7 +14,7 @@ Toolchain: proto (version pinning) + Moon (task runner) + npm workspaces.
 ## STRUCTURE
 
 ```
-maneki-monorepo/
+monorepo/
 ├── .prototools              # node 22.16.0, moon 2.2.1
 ├── .moon/
 │   ├── workspace.yml        # projects: apps/*, packages/*; vcs default branch: main
@@ -56,7 +56,7 @@ maneki-monorepo/
 │       ├── functions/        # CF Pages Functions (Hono API adapter)
 │       │   └── api/[[route]].ts
 │       ├── plugins/          # Vite plugins: markdown-posts (Turso), auto-ui-components, sitemap, rss-feed, photography (virtual:photos, virtual:albums), pages (virtual:pages)
-│       ├── scripts/          # prerender.ts, migrate.ts, seed-posts.ts, seed-resume.ts, seed-about.ts, seed-home.ts
+│       ├── scripts/          # prerender.ts, migrate.ts, seed-content.ts, record-deploy.ts
 │       ├── wrangler.toml     # CF Pages local dev config
 │       └── src/
 │           ├── api/           # Hono API backend
@@ -103,7 +103,7 @@ maneki-monorepo/
 | Blog API routes                       | `apps/blog/src/api/`                                    | Hono: posts CRUD, ui-state, deploy trigger, image upload (R2), photos CRUD, albums CRUD, review (AI streaming), brainstorm (AI streaming), review-conversations, brainstorm-conversations |
 | Blog editor                           | `apps/blog/src/pages/editor/`                           | 20 modules: state, sidebar (Lit), tabbar (Lit), preview, toolbar, upload, api, types, review-panel, brainstorm-panel + more                                                               |
 | Blog Vite plugins                     | `apps/blog/plugins/`                                    | markdown-posts (Turso), auto-ui-components, sitemap (Turso), rss-feed (Turso), photography (virtual:photos, virtual:albums), pages (virtual:pages)                                        |
-| Blog scripts                          | `apps/blog/scripts/`                                    | prerender.ts, migrate.ts, seed-posts.ts, seed-resume.ts, seed-about.ts, seed-home.ts                                                                                                      |
+| Blog scripts                          | `apps/blog/scripts/`                                    | prerender.ts, migrate.ts, seed-content.ts, record-deploy.ts                                                                                                                               |
 | Shared Vite config                    | `shared/`                                               | Dev aliases for cross-package HMR                                                                                                                                                         |
 | Linting                               | `.stylelintrc.json`, `.htmlvalidate.json`, `.husky/`    | CSS + HTML linting with pre-commit hook                                                                                                                                                   |
 | Admin hub                             | `apps/blog/admin.html`                                  | Hub with Editor, Gallery, Pages, View Site cards                                                                                                                                          |
@@ -111,7 +111,7 @@ maneki-monorepo/
 | Admin editor                          | `apps/blog/admin/editor.html`                           | Editor at /admin/editor (new URL)                                                                                                                                                         |
 | Photography backend                   | `apps/blog/src/api/routes/photos.ts`, `albums.ts`       | CRUD for photos + albums, Zod validation, soft delete                                                                                                                                     |
 | Pages API + plugin                    | `apps/blog/src/api/routes/pages.ts`, `plugins/pages.ts` | Generic CRUD + virtual:pages Vite plugin                                                                                                                                                  |
-| Seed scripts                          | `apps/blog/scripts/`                                    | prerender.ts, migrate.ts, seed-posts.ts, seed-resume.ts, seed-about.ts, seed-home.ts                                                                                                      |
+| Seed scripts                          | `apps/blog/scripts/`                                    | prerender.ts, migrate.ts, seed-content.ts, record-deploy.ts                                                                                                                               |
 | Admin pages editor                    | `apps/blog/admin/pages.html`                            | Edit about, resume, and other pages                                                                                                                                                       |
 | AI review panel                       | `apps/blog/src/pages/editor/review-panel.ts`            | Lit side panel, Claude streaming via CF AI Gateway, audience selector, conversation persistence                                                                                           |
 | AI brainstorm panel                   | `apps/blog/src/pages/editor/brainstorm-panel.ts`        | Lit side panel, focus areas (structure/hooks/angles/audience/SEO/open), conversation persistence                                                                                          |
@@ -143,12 +143,13 @@ maneki-monorepo/
 - **`<theme-toggle>` for theme switching.** Vanilla Web Component shared across all pages (public + admin). Uses `ui-button` internally, no Lit dependency. Supports `fab` attribute for fixed-position semi-transparent mode.
 - **Admin as static HTML files.** Each admin page (`/admin`, `/admin/editor`, `/admin/gallery`, `/admin/pages`) has its own HTML file and entry script. No SPA routing — CF Pages serves them as static files.
 - **Blog accent color.** `--blog-accent` (terracotta) used for post card hover, nav underline, post title hover. Light: `#c2785c`, dark: `#d4956e`.
-- **FLIP signature animation.** Hero "Kien Nguyen" animates to header site-name on leaving home. Uses `font-size` interpolation (not `transform: scale`) for crisp text rendering. Capture rendered typography before layout changes; settle the destination layout before measuring the flight. Navigation cancels the active clone.
-- **Homeland signature font.** Self-hosted subset woff2 (4.6KB, "Kien Nguyen" chars only), preloaded. Used for hero and header site-name.
+- **FLIP signature animation.** The hero name animates to the header site-name on leaving home. Uses `font-size` interpolation (not `transform: scale`) for crisp text rendering. Capture rendered typography before layout changes; settle the destination layout before measuring the flight. Navigation cancels the active clone.
+- **Signature font.** `public/fonts/Signature-subset.woff2` — a self-hosted, glyph-subset woff2 of Dancing Script 700 (SIL OFL 1.1, license kept next to it), preloaded and used for hero and header site-name. Regenerate it with `python public/fonts/subset-signature-font.py "Bùi Đức Hùng"` whenever `SITE_TITLE` changes; the script exits non-zero if a glyph is missing.
 - **Generic editable pages system.** pages table in Turso, /api/pages CRUD, virtual:pages Vite plugin. Public pages (about.ts, resume.ts) read from getPage(slug). Content is markdown with inline HTML/web components. Page-specific CSS stored in styles column.
 - **Deploy FAB uses ui-button.** <deploy-fab> is a Lit component wrapping ui-button (action="secondary", icon-only, round via --ui-btn-radius:50%). Shows rocket_launch icon, loading/success/error status via ui-button status attribute.
 - **Theme toggle FAB.** <theme-toggle fab> renders as fixed-position semi-transparent button (top-right, opacity 0.3 → 1 on hover). Included in all admin HTML files.
 - **Published snapshot for change detection.** published_snapshot TEXT column on posts/projects stores JSON content at publish time. hasUnpublishedChanges() compares snapshot vs current fields. Survives page refresh.
+- **Publishing rebuilds the site; autosave does not.** src/api/deploy-trigger.ts `triggerDeploy()` dispatches the deploy workflow from the publish/unpublish/delete/reorder routes (and `POST /api/deploy` for the FAB), because the public site is prerendered from Turso at build time. Editor autosave stays dispatch-free — table of rebuild-triggering writes in `docs/adr/021-deploy-flow.md`.
 - **ui-image placeholder attribute.** Accepts data URL for blur-up effect. Shows placeholder as background-image, crossfades img on load (0.3s). Respects prefers-reduced-motion.
 - **`<mute-toggle>` for contrast muting.** Vanilla Web Component using `ui-button` internally. Toggles `data-muted` attribute on `:root`, persisted to `localStorage('blog-muted')`. Softens all text site-wide via CSS overrides.
 - **AI panels use raw `fetch` to Anthropic API.** Routed through CF AI Gateway (`gateway.ai.cloudflare.com`) to avoid Anthropic blocking CF Workers IPs. No SDK dependency — raw SSE streaming with `streamText` from Hono.
@@ -222,12 +223,12 @@ npx vite build # Build
 moon run blog:dev # Vite dev server (builds deps first)
 moon run blog:dev-pages # Full CF Pages dev (builds all → wrangler)
 npm run migrate # Run Turso DB migrations
-npm run seed-posts # Seed markdown posts into Turso (one-time)
+npm run seed # Seed pages + projects into Turso (idempotent)
 
 ```
 
 ## NOTES
-- Git repo: `maneki-technology/monorepo` on GitHub
+- Git repo: `gnuhhung317/monorepo` on GitHub — forked from the Maneki design-system monorepo, which remains the origin of `packages/*`
 - CI/CD: Playwright visual regression tests in `apps/catalog/`. Catalog deployed via Cloudflare Pages.
 - CI test pipeline runs on PRs (`.github/workflows/test.yml`; browser tests in `catalog-test.yml` and `blog-test.yml`, each only when its app or shared packages change). Prettier check on every PR (`format.yml`), since jj commits skip the husky pre-commit hook. Deploy workflows for both blog (`deploy-blog.yml`) and catalog (`deploy-catalog.yml`).
 - `apps/catalog/` — Visual catalog app with Playwright visual + a11y suites (see `apps/catalog/AGENTS.md`). History API routing, workbox caches JS/CSS/fonts only (not HTML).
@@ -235,5 +236,5 @@ npm run seed-posts # Seed markdown posts into Turso (one-time)
 - LSP diagnostics unavailable (no global typescript-language-server) — use `npx tsc --noEmit` instead
 - Dark theme: two systems — default (`[data-theme="dark"]`) and HeroUI (`[data-theme="heroui"]` / `[data-theme="heroui-dark"]`). Blog uses HeroUI. Catalog supports both.
 - ADRs in `docs/adr/` — 30 architectural decision records
-- `apps/blog/` — Personal blog + portfolio. Hono API + Turso DB, CF Pages Functions, CF Access auth, typed RPC client (hc<AppType>), static prerendering via `scripts/prerender.ts`, History API routing, workbox service worker (JS/CSS/fonts cached, HTML from network), Shiki syntax highlighting (build-time + editor preview), SEO meta tags, sitemap generation (Turso), RSS feed (Turso), FOUC prevention, reading progress bar, client-side search, editor at `/admin/editor` with modular architecture (20 files, Lit sidebar + tabbar), sidebar with multi-select + batch operations for posts and projects, tabs with Map-based DOM patching + prefix slot (📝/📦), reactive store (setState + selective rendering), image upload (R2 + client-side WebP optimization + gallery side panel), deploy trigger (GitHub Actions repository_dispatch + status polling), deploy FAB (ui-button based with rocket_launch icon), portfolio management (projects CRUD + reorder + pin), soft delete, unpublished changes tracking (published_snapshot JSON comparison), undo stack (setRangeText-based, avoids execCommand), scroll sync, circular context menu, UI state persistence, resume page, admin system at /admin (hub, editor, gallery, pages), generic editable pages (virtual:pages), published_snapshot change detection, admin pages editor at /admin/pages, theme toggle FAB, photography backend (albums + photos tables in Turso), FLIP signature animation (hero to header, 25 Playwright signature e2e tests), blur-to-sharp micro-interactions, terracotta accent color (`--blog-accent`), Homeland signature font (self-hosted subset woff2), AI review panel (Claude streaming via CF AI Gateway, audience selector, conversation persistence), AI brainstorm panel (focus areas, conversation persistence), mute toggle (`data-muted` attribute, localStorage persisted). Port 5175. ESLint + Prettier for linting/formatting.
+- `apps/blog/` — Personal blog + portfolio. Hono API + Turso DB, CF Pages Functions, CF Access auth, typed RPC client (hc<AppType>), static prerendering via `scripts/prerender.ts`, History API routing, workbox service worker (JS/CSS/fonts cached, HTML from network), Shiki syntax highlighting (build-time + editor preview), SEO meta tags, sitemap generation (Turso), RSS feed (Turso), FOUC prevention, reading progress bar, client-side search, editor at `/admin/editor` with modular architecture (20 files, Lit sidebar + tabbar), sidebar with multi-select + batch operations for posts and projects, tabs with Map-based DOM patching + prefix slot (📝/📦), reactive store (setState + selective rendering), image upload (R2 + client-side WebP optimization + gallery side panel), deploy trigger (GitHub Actions repository_dispatch + status polling), deploy FAB (ui-button based with rocket_launch icon), portfolio management (projects CRUD + reorder + pin), soft delete, unpublished changes tracking (published_snapshot JSON comparison), undo stack (setRangeText-based, avoids execCommand), scroll sync, circular context menu, UI state persistence, resume page, admin system at /admin (hub, editor, gallery, pages), generic editable pages (virtual:pages), published_snapshot change detection, admin pages editor at /admin/pages, theme toggle FAB, photography backend (albums + photos tables in Turso), FLIP signature animation (hero to header, 25 Playwright signature e2e tests), blur-to-sharp micro-interactions, terracotta accent color (`--blog-accent`), Dancing Script signature font (self-hosted OFL subset, regenerated by public/fonts/subset-signature-font.py), AI review panel (Claude streaming via CF AI Gateway, audience selector, conversation persistence), AI brainstorm panel (focus areas, conversation persistence), mute toggle (`data-muted` attribute, localStorage persisted). Port 5175. ESLint + Prettier for linting/formatting.
 ```

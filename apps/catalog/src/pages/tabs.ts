@@ -192,7 +192,7 @@ registerPage("tabs", {
           <ui-tab-item label="Grid Layout Engine">
             <span slot="prefix">📝</span>
           </ui-tab-item>
-          <ui-tab-item label="Maneki Design System">
+          <ui-tab-item label="Marcus Design System">
             <span slot="prefix"><span style="color:var(--fd-surface-destructive, #d91f11)">*</span> 📦</span>
           </ui-tab-item>
           <ui-tab-item label="CLI Tool">

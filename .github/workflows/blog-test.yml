@@ -43,7 +43,11 @@ jobs:
           auto-install: true
       - run: npm ci
       - name: Require read-only Turso credentials
-        run: test -n "$TURSO_URL" && test -n "$TURSO_AUTH_TOKEN"
+        run: |
+          if [ -z "$TURSO_URL" ] || [ -z "$TURSO_AUTH_TOKEN" ]; then
+            echo "::error::blog:build reads Turso. Set TURSO_URL and TURSO_READ_ONLY_AUTH_TOKEN in this repository's Actions secrets."
+            exit 1
+          fi
       - run: moon run blog:build
       - run: npx playwright install --with-deps chromium
       - name: Blog browser tests

@@ -3,42 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Blog</title>
+    <title>Home</title>
     <meta
       name="description"
-      content="Personal blog and portfolio — full-stack development, design systems, and more."
+      content="Backend and platform portfolio — Java, Spring Boot, Kafka and Kubernetes, with notes from a final-year CS student at HUST."
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="alternate" type="application/rss+xml" title="Kien Nguyen's blog" href="/feed.xml" />
-    <link rel="preload" href="/fonts/Homeland-subset.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="alternate" type="application/rss+xml" title="%%AUTHOR_NAME%% — blog" href="/feed.xml" />
+    <link rel="preload" href="/fonts/Signature-subset.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1c2b36" media="(prefers-color-scheme: dark)" />
 
     <!-- Open Graph defaults (overridden per-page by JS) -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Kien Nguyen's blog" />
-    <meta property="og:title" content="Blog — Kien Nguyen" />
+    <meta property="og:site_name" content="%%AUTHOR_NAME%%" />
+    <meta property="og:title" content="Home — %%AUTHOR_NAME%%" />
     <meta
       property="og:description"
-      content="Personal blog and portfolio — full-stack development, design systems, and more."
+      content="Backend and platform portfolio — Java, Spring Boot, Kafka and Kubernetes, with notes from a final-year CS student at HUST."
     />
-    <meta property="og:url" content="https://kien.maneki.tech/" />
-    <link rel="canonical" href="https://kien.maneki.tech/" />
+    <meta property="og:url" content="%%SITE_URL%%/" />
+    <link rel="canonical" href="%%SITE_URL%%/" />
     <meta name="twitter:card" content="summary" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "name": "Kien Nguyen",
-        "url": "https://kien.maneki.tech",
-        "description": "Personal blog and portfolio — full-stack development, design systems, and more.",
+        "name": "%%AUTHOR_NAME%%",
+        "url": "%%SITE_URL%%",
+        "description": "Backend and platform portfolio — Java, Spring Boot, Kafka and Kubernetes, with notes from a final-year CS student at HUST.",
         "author": {
           "@type": "Person",
-          "name": "Kien Nguyen",
-          "url": "https://kien.maneki.tech/about",
-          "jobTitle": "Lead Software Engineer",
-          "sameAs": ["https://github.com/kiennt23", "https://linkedin.com/in/kiennt23"]
+          "name": "%%AUTHOR_NAME%%",
+          "alternateName": "Bui Duc Hung",
+          "url": "%%SITE_URL%%/about",
+          "jobTitle": "Backend and Platform Engineer",
+          "sameAs": ["https://github.com/gnuhhung317", "https://linkedin.com/in/duc-hung-bui"]
         }
       }
     </script>
@@ -64,9 +65,9 @@
     </script>
     <style>
       @font-face {
-        font-family: "Homeland";
-        src: url("/fonts/Homeland-subset.woff2") format("woff2");
-        font-weight: normal;
+        font-family: "Signature";
+        src: url("/fonts/Signature-subset.woff2") format("woff2");
+        font-weight: 700;
         font-style: normal;
         font-display: swap;
       }
@@ -187,11 +188,12 @@
       }
 
       .site-name {
-        font-family: "Homeland", cursive;
+        font-family: "Signature", cursive;
+        font-weight: 700;
         font-size: 32px;
         color: var(--fd-text-primary, #27272a);
         text-decoration: none;
-        -webkit-text-stroke: 1.5px currentColor;
+        -webkit-text-stroke: 0.6px currentColor;
         transition:
           color 150ms ease,
           font-size 0.4s ease,
@@ -305,7 +307,7 @@
         /* Font size, not transform: scale, so the signature clone lands on the same glyph metrics */
         body.wide-layout .site-name {
           font-size: 50px;
-          -webkit-text-stroke-width: 2.34375px;
+          -webkit-text-stroke-width: 0.9375px;
           line-height: 41px;
         }
         body.wide-layout nav {
@@ -1357,12 +1359,13 @@
       .hero-accent {
         position: relative;
         display: inline-block;
-        font-family: "Homeland", cursive;
+        font-family: "Signature", cursive;
+        font-weight: 700;
         font-size: 1.8em;
         margin-left: 0.35em;
         line-height: 1;
         vertical-align: baseline;
-        -webkit-text-stroke: 2px currentColor;
+        -webkit-text-stroke: 0.75px currentColor;
       }
 
       .hero-accent .sig-underline {
@@ -1436,7 +1439,7 @@
     <ui-progress-bar id="reading-progress" size="m" label="none" value="0"></ui-progress-bar>
     <div id="app">
       <header>
-        <a href="/" class="site-name">Kien Nguyen</a>
+        <a href="/" class="site-name">%%AUTHOR_NAME%%</a>
         <nav>
           <a href="/blog" data-route="blog">Blog</a>
           <a href="/portfolio" data-route="portfolio">Portfolio</a>
@@ -1452,23 +1455,22 @@
           <h1 class="display-03" style="margin-bottom: var(--fd-space-3)">
             Hey, I'm
             <strong class="hero-accent"
-              >Kien Nguyen<svg class="sig-underline" viewBox="0 0 200 18" preserveAspectRatio="none">
+              >%%AUTHOR_NAME%%<svg class="sig-underline" viewBox="0 0 200 18" preserveAspectRatio="none">
                 <path
                   d="M0 16 C25 14, 45 15, 70 12 S110 8, 140 9 S175 4, 200 3 L200 1.5 C175 2.5, 140 6, 110 5 S70 8, 45 11 S25 9, 0 11 Z"
                 /></svg
             ></strong>
           </h1>
           <p class="body-01 text-secondary mt-2">
-            Lead Software Engineer. 14+ years in fintech: payments, FX and authorization. Writing about distributed
-            systems, micro-frontends and design systems. Amateur photographer.
+            Final-year CS student building backend and platform systems — Java, Spring Boot, Kafka, Kubernetes.
           </p>
         </section>
       </main>
       <footer>
         <span>© 2026 Kien Nguyen</span>
         <div style="display: flex; gap: 16px">
-          <ui-link href="https://github.com/kiennt23" size="s" emphasis="subtle" external>GitHub</ui-link>
-          <ui-link href="https://linkedin.com/in/kiennt23" size="s" emphasis="subtle" external>LinkedIn</ui-link>
+          <ui-link href="https://github.com/gnuhhung317" size="s" emphasis="subtle" external>GitHub</ui-link>
+          <ui-link href="https://linkedin.com/in/duc-hung-bui" size="s" emphasis="subtle" external>LinkedIn</ui-link>
           <ui-link href="/feed.xml" size="s" emphasis="subtle" external>RSS</ui-link>
         </div>
       </footer>

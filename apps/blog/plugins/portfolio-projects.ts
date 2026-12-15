@@ -29,7 +29,22 @@ async function getMd(): Promise<MarkdownIt> {
 
   const highlighter = await createHighlighter({
     themes: ["github-light", "github-dark"],
-    langs: ["typescript", "javascript", "html", "css", "json", "bash", "markdown", "yaml", "rust", "sql"],
+    langs: [
+      "typescript",
+      "javascript",
+      "html",
+      "css",
+      "json",
+      "bash",
+      "markdown",
+      "yaml",
+      "rust",
+      "sql",
+      "java",
+      "python",
+      "xml",
+      "docker",
+    ],
   });
 
   const md = new MarkdownIt({

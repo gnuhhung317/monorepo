@@ -59,7 +59,7 @@ export function sitemapPlugin(): Plugin {
         { loc: `${SITE_URL}/`, priority: "1.0", lastmod: latest([blog, portfolio, photography]) },
         { loc: `${SITE_URL}/blog`, priority: "0.9", lastmod: blog },
         { loc: `${SITE_URL}/portfolio`, priority: "0.7", lastmod: portfolio },
-        { loc: `${SITE_URL}/photography`, priority: "0.7", lastmod: photography },
+        ...(photography ? [{ loc: `${SITE_URL}/photography`, priority: "0.7", lastmod: photography }] : []),
         { loc: `${SITE_URL}/resume`, priority: "0.6", lastmod: pages.get("resume") },
         { loc: `${SITE_URL}/about`, priority: "0.5", lastmod: pages.get("about") },
         ...posts.map((p) => ({ loc: `${SITE_URL}/post/${p.slug}`, priority: "0.8", lastmod: p.lastmod })),

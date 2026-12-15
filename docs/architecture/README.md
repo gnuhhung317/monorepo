@@ -1,6 +1,6 @@
 # Architecture Documentation
 
-Historical architecture documentation for the Maneki monorepo. These documents capture the system design at a point in time — how things are built, why they're built that way, and what the known trade-offs are.
+Historical architecture documentation for this monorepo. These documents capture the system design at a point in time — how things are built, why they're built that way, and what the known trade-offs are.
 
 Unlike ADRs (which record individual decisions), these docs describe the overall shape of the system.
 

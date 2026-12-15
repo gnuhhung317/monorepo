@@ -112,9 +112,7 @@ async function prerender(): Promise<void> {
       analyticsSnippet: () => string;
     };
     const analyticsScripts = analyticsSnippet();
-
     let shell = readFileSync(resolve(root, "dist/index.html"), "utf-8");
-    shell = shell.replace("</body>", `${analyticsScripts}\n</body>`);
     shell = shell.replace("</head>", `${fontPreload}\n${fontFaceStyle}\n</head>`);
     // Same link main.ts adds when there are photos, here so the header has its final size before JS runs
     const { photos } = (await vite.ssrLoadModule("virtual:photos")) as { photos: unknown[] };

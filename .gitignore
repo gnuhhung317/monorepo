@@ -53,7 +53,12 @@ playwright-report/
 !apps/catalog/e2e/snapshots/**/*.png
 !apps/catalog/public/favicon.png
 !apps/blog/public/favicon.png
+!apps/blog/public/images/**
 .playwright-mcp/
+
+# Local libSQL databases (offline build via TURSO_URL=file:./...)
+*.db
+*.db-journal
 
 # Zig
 zig-out/

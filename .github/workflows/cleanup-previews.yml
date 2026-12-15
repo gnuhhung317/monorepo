@@ -18,11 +18,10 @@ on:
       project:
         description: "CF Pages project to clean up"
         required: false
-        default: "maneki-blog"
+        default: "hung-portfolio"
         type: choice
         options:
-          - "maneki-blog"
-          - "maneki-catalog"
+          - "hung-portfolio"
 
 jobs:
   cleanup:

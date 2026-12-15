@@ -1,0 +1,46 @@
+name: Seed content
+
+# Content normally arrives in Turso through /admin. This workflow is the one-time
+# path that puts the CV-derived pages and projects there before admin exists,
+# using the secrets this repository already has so no token is ever pasted into
+# a terminal, a file, or a chat log.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type exactly "seed" — this UPSERTs scripts/seed-content.ts over the pages and projects tables'
+        required: true
+        default: ""
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      # Gate before anything is installed: re-seeding after admin edits would
+      # silently revert them to the copy committed in this repo.
+      - name: Require confirmation
+        env:
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "seed" ]; then
+            echo "::error::Confirmation did not match. Nothing was written to the database."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Seed pages and projects
+        run: npm run seed
+        working-directory: apps/blog
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}

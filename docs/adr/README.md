@@ -1,6 +1,6 @@
 # Architectural Decision Records
 
-This directory contains Architectural Decision Records (ADRs) for the Maneki design system monorepo.
+This directory contains Architectural Decision Records (ADRs) for the design-system monorepo.
 
 ## Index
 

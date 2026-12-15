@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Env } from "../index.js";
+import { triggerDeploy } from "../deploy-trigger.js";
 
 const createAlbumSchema = z.object({
   title: z.string().min(1),
@@ -92,7 +93,9 @@ export const albums = new Hono<Env>()
       }
       throw e;
     }
-    return c.json({ ok: true, slug }, 201);
+    // Only an album created as published is new public content; a draft waits for the publish toggle.
+    const deploy = status === "published" ? await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail")) : null;
+    return c.json({ ok: true, slug, deploy }, 201);
   })
 
   // Update album by slug
@@ -152,7 +155,9 @@ export const albums = new Hono<Env>()
       sql: `UPDATE albums SET ${setClauses.join(", ")} WHERE slug = ?`,
       args,
     });
-    return c.json({ ok: true });
+    // Album edits come from a modal submit, not an autosave — safe to rebuild on every one.
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, deploy });
   })
 
   // Soft delete album by slug
@@ -173,5 +178,6 @@ export const albums = new Hono<Env>()
       sql: "UPDATE albums SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
       args: [deletedSlug, slug],
     });
-    return c.json({ ok: true });
+    const deploy = await triggerDeploy(db, c.env.GH_DEPLOY_TOKEN, c.get("userEmail"));
+    return c.json({ ok: true, deploy });
   });

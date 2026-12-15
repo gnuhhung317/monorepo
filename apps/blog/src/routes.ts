@@ -14,20 +14,24 @@ export const routes: Route[] = [
     id: "home",
     meta: {
       title: "Home",
-      description: "Lead Software Engineer. Distributed systems, micro-frontend architecture, and design systems.",
+      description:
+        "Final-year CS student building backend and platform systems — Java, Spring Boot, Kafka, Kubernetes.",
     },
     load: () => import("./pages/home.js").then((m) => m.homeRoute),
   },
   {
     id: "blog",
-    meta: { title: "Blog", description: "Engineering notes and longer write-ups." },
+    meta: {
+      title: "Blog",
+      description: "Notes on backend and platform work — systems I built, what broke, and what I would do differently.",
+    },
     load: () => import("./pages/blog.js").then((m) => m.blogRoute),
   },
   {
     id: "portfolio",
     meta: {
       title: "Portfolio",
-      description: "Selected engineering work across authorization, fintech dashboards, and frontend platforms.",
+      description: "Selected work across microservice backends, event-driven systems, and Kubernetes platforms.",
     },
     load: () => import("./pages/portfolio.js").then((m) => m.portfolioRoute),
   },
@@ -46,7 +50,7 @@ export const routes: Route[] = [
     meta: {
       title: "Resume",
       description:
-        "Lead Software Engineer with 14+ years of experience. Go, TypeScript, Java, Python. Distributed systems, micro-frontends, fine-grained authorization.",
+        "Final-year Computer Science student (HUST). Java, Spring Boot, SQL, Python. Backend services on Kafka, Redis and PostgreSQL, deployed with Docker and Kubernetes.",
     },
     showProgress: true,
     load: () => import("./pages/resume.js").then((m) => m.resumeRoute),
@@ -56,7 +60,7 @@ export const routes: Route[] = [
     meta: {
       title: "About",
       description:
-        "Lead Software Engineer with 14+ years of hands-on experience across the full stack. Polyglot engineer specializing in distributed systems, micro-frontend architecture, and fine-grained authorization.",
+        "Final-year Computer Science student at HUST. I build backend services and the Kubernetes/VMware layer underneath them — Java, Spring Boot, Kafka, Docker.",
     },
     load: () => import("./pages/about.js").then((m) => m.aboutRoute),
   },

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const source of ["blog", "photography"]) {
+for (const source of ["blog", "portfolio"]) {
   test(`signature preserves its size and lands in the final layout from ${source}`, async ({ page }) => {
     await page.goto(`/${source}`);
     await page.waitForLoadState("networkidle");
@@ -41,19 +41,18 @@ for (const source of ["blog", "photography"]) {
   });
 }
 
-test("reduced motion applies photography and home layout without a clone", async ({ page }) => {
+test("reduced motion swaps header and hero layouts without a clone", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.locator('nav a[data-route="photography"]').click();
-  await expect(page.locator("body")).toHaveClass(/wide-layout/);
+  await page.locator('nav a[data-route="portfolio"]').click();
+  await expect(page.locator(".site-name")).toHaveCSS("opacity", "1");
   await expect(page.locator(".sig-clone")).toHaveCount(0);
   await page.locator(".site-name").click();
-  await expect(page.locator("body")).not.toHaveClass(/wide-layout/);
   await expect(page.locator(".hero-accent")).toHaveCSS("opacity", "1");
   await expect(page.locator(".sig-clone")).toHaveCount(0);
 });
 
-test("home to photography lands at the final header size without a second jump", async ({ page }) => {
+test("home to portfolio lands at the final header size without a second jump", async ({ page }) => {
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => {
@@ -67,7 +66,7 @@ test("home to photography lands at the final header size without a second jump",
       observer.disconnect();
     }).observe(document.body, { childList: true });
   });
-  await page.locator('nav a[data-route="photography"]').click();
+  await page.locator('nav a[data-route="portfolio"]').click();
   const clone = page.locator(".sig-clone");
   await expect(clone).toBeAttached();
   const flight = await clone.boundingBox();
@@ -89,12 +88,11 @@ test("home to photography lands at the final header size without a second jump",
 
 test("a new navigation cancels the previous signature and layout changes", async ({ page }) => {
   await page.goto("/");
-  await page.locator('nav a[data-route="photography"]').click();
+  await page.locator('nav a[data-route="portfolio"]').click();
   await expect(page.locator(".sig-clone")).toBeAttached();
   await page.locator('nav a[data-route="blog"]').click();
   await expect(page.locator("h1")).toHaveText("Blog");
   await page.waitForTimeout(600);
-  await expect(page.locator("body")).not.toHaveClass(/wide-layout/);
   await expect(page.locator(".sig-clone")).toHaveCount(0);
   await expect(page.locator(".site-name")).toBeVisible();
   await expect(page.locator(".site-name")).toHaveCSS("opacity", "1");
@@ -102,9 +100,9 @@ test("a new navigation cancels the previous signature and layout changes", async
 
 for (const [from, to] of [
   ["home", "blog"],
-  ["home", "photography"],
+  ["home", "portfolio"],
   ["blog", "home"],
-  ["photography", "home"],
+  ["portfolio", "home"],
 ]) {
   test(`stroke follows signature scaling from ${from} to ${to}`, async ({ page }) => {
     await page.goto(from === "home" ? "/" : `/${from}`);

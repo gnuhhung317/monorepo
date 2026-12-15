@@ -2,7 +2,7 @@
   "name": "@maneki/catalog",
   "version": "0.1.0",
   "private": true,
-  "description": "Visual catalog for Maneki design system — used for Playwright regression tests",
+  "description": "Visual catalog for the Marcus design system — used for Playwright regression tests",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5174",

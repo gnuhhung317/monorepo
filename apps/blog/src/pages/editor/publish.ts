@@ -4,6 +4,13 @@ import { getCurrentPostData, getCurrentProjectData } from "./api.js";
 
 // ─── Public API (called by editor-page event handlers) ───────────────────────
 
+// The RPC client resolves for any HTTP status, so an error response would
+// otherwise be indistinguishable from a successful write and the tab would be
+// marked published with nothing stored.
+function ensureOk(res: { ok: boolean; status: number }): void {
+  if (!res.ok) throw new Error(`Publish failed: HTTP ${res.status}`);
+}
+
 export async function publishCurrent(): Promise<"success" | "error"> {
   try {
     if (!state.currentSlug) {
@@ -45,7 +52,7 @@ async function publishPost(): Promise<void> {
     .split(",")
     .map((t: string) => t.trim())
     .filter(Boolean);
-  await api.api.posts[":slug"].publish.$put({
+  const res = await api.api.posts[":slug"].publish.$put({
     param: { slug: state.currentSlug! },
     json: {
       title: data.title,
@@ -55,6 +62,7 @@ async function publishPost(): Promise<void> {
       date: data.date,
     },
   });
+  ensureOk(res);
   const post = state.allPosts.find((p) => p.slug === state.currentSlug);
   if (post) {
     post.status = "published";
@@ -85,7 +93,7 @@ async function publishPost(): Promise<void> {
 }
 
 async function unpublishPost(): Promise<void> {
-  await api.api.posts[":slug"].unpublish.$put({ param: { slug: state.currentSlug! } });
+  ensureOk(await api.api.posts[":slug"].unpublish.$put({ param: { slug: state.currentSlug! } }));
   const post = state.allPosts.find((p) => p.slug === state.currentSlug);
   if (post) {
     post.status = "draft";
@@ -107,7 +115,7 @@ async function publishProject(): Promise<void> {
     .split(",")
     .map((t: string) => t.trim())
     .filter(Boolean);
-  await api.api.projects[":slug"].publish.$put({
+  const res = await api.api.projects[":slug"].publish.$put({
     param: { slug: state.currentSlug! },
     json: {
       title: data.title,
@@ -121,6 +129,7 @@ async function publishProject(): Promise<void> {
       sort_order: data.sortOrder,
     },
   });
+  ensureOk(res);
   const project = state.allProjects.find((p) => p.slug === state.currentSlug);
   if (project) {
     project.status = "published";
@@ -149,7 +158,7 @@ async function publishProject(): Promise<void> {
 }
 
 async function unpublishProject(): Promise<void> {
-  await api.api.projects[":slug"].unpublish.$put({ param: { slug: state.currentSlug! } });
+  ensureOk(await api.api.projects[":slug"].unpublish.$put({ param: { slug: state.currentSlug! } }));
   const project = state.allProjects.find((p) => p.slug === state.currentSlug);
   if (project) {
     project.status = "draft";
